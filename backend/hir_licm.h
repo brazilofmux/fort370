@@ -167,7 +167,15 @@ static int licm_find_body(int header, int latch) {
     licm_body[0] = header;
     n = 1;
 
-    /* If latch != header, seed BFS with latch */
+    /* pli370: SLOW-32's 1719cdfb (selfhost ISSUES-122), as fort370 has
+     * not taken it: seed the BFS with the latch -- and with every other
+     * back edge into the header: the natural loop of a header is the
+     * union of its latches' bodies.  Taken one latch at a time, a store
+     * on another latch's path went unseen, and a load of the header was
+     * hoisted past it (pli's EDIT dispatch: a frame slot stored on each
+     * of five back edges, kept in memory by setjmp, one latch left
+     * without its store by constant folding -- the loop then spun on a
+     * stale position).  Every latch now sees the whole loop. */
     if (latch != header) {
         ssa_vis[latch] = 1;
         if (n < LICM_MAX_BODY) {
@@ -175,12 +183,24 @@ static int licm_find_body(int header, int latch) {
             n = n + 1;
         }
     }
+    j = 0;
+    while (j < ssa_npred[header]) {
+        p = ssa_pred[ssa_pbase[header] + j];
+        if (p >= 0 && p < bb_nblk && !ssa_vis[p] && licm_dominates(header, p)) {
+            ssa_vis[p] = 1;
+            if (n < LICM_MAX_BODY) {
+                licm_body[n] = p;
+                n = n + 1;
+            }
+        }
+        j = j + 1;
+    }
 
-    /* BFS backwards from latch through predecessors.
-     * Start from latch (index 1), not header (index 0) — going backwards
-     * from header would escape the loop.
-     * For single-block loops (latch == header), body = {header}, no BFS. */
-    if (latch == header) return n;
+    /* BFS backwards from the latches through predecessors.
+     * Start from index 1, not the header (index 0) -- going backwards
+     * from the header would escape the loop.
+     * A single-block loop with no other latch: body = {header}. */
+    if (n == 1) return n;
     wh = 1;
     wt = n;
 
