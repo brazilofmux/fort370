@@ -3173,6 +3173,43 @@ static int s370_invariant_in(int v, int hdr) {
     return 1;
 }
 
+/* pli370: v as an operand of an instruction put in the preheader pre of
+ * the loop headed by hdr.  s370_invariant_in takes any rematerializable
+ * value for invariant, wherever it stands; one defined inside the loop
+ * (pli makes a STATIC object's GADDR at each reference) is given a copy
+ * in the preheader, or the hoisted instruction would read its register
+ * before the loop loads it (tests/p3/sinit.pli: TAB's base was R4 + 16
+ * with R4 loaded in the loop).  -1: not to be hoisted (an ALLOCA, whose
+ * layout is by instruction, or another kind that cannot be copied). */
+static int s370_pre_operand(int v, int hdr, int pre) {
+    int k;
+    int b;
+    int n;
+    if (v < 0) return v;
+    k = h_kind[v];
+    if (!hi_is_remat(k)) return v;
+    b = h_blk[v];
+    if (b >= 0 && b < bb_nblk && s370_loop_hdr[b] >= 0) {
+        int h;
+        int inside;
+        inside = 0;
+        h = s370_loop_hdr[b];
+        while (h >= 0) {
+            if (h == hdr) { inside = 1; break; }
+            h = (ssa_idom[h] >= 0 && ssa_idom[h] < bb_nblk) ? s370_loop_hdr[ssa_idom[h]] : -1;
+        }
+        if (!inside) return v;
+    } else return v;
+    if (k != HI_ICONST && k != HI_GADDR && k != HI_SADDR && k != HI_FADDR) return -1;
+    if (h_ninst + 1 >= HIR_MAX_INST) return -1;
+    n = sp_new_inst(k, h_ty[v], -1, -1, h_val[v], pre);
+    h_name[n] = h_name[v];
+    if (licm_tail[pre] >= 0) licm_next[licm_tail[pre]] = n;
+    else licm_head[pre] = n;
+    licm_tail[pre] = n;
+    return n;
+}
+
 /* ADD(b, ADD(a, c)) with b and c invariant in the loop and a not:
  * -> ADD(n, a) with n = ADD(b, c) hoisted to the preheader, so the
  * operand is D(a, n).  The inner ADD must have no other use. */
@@ -3221,6 +3258,7 @@ static void s370_hoist_bases(void) {
                 b = -1; a = -1;
                 if (s370_invariant_in(h_src1[ad], hdr) && !s370_invariant_in(h_src2[ad], hdr) && !bg_static_chain(h_src1[ad])) { b = h_src1[ad]; a = h_src2[ad]; }
                 else if (s370_invariant_in(h_src2[ad], hdr) && !s370_invariant_in(h_src1[ad], hdr) && !bg_static_chain(h_src2[ad])) { b = h_src2[ad]; a = h_src1[ad]; }
+                if (b >= 0) b = s370_pre_operand(b, hdr, pre);     /* pli370 */
                 if (b >= 0 && h_ninst + 1 < HIR_MAX_INST) {
                     n = sp_new_inst(HI_ADDI, h_ty[i], b, -1, h_val[i], pre);
                     if (licm_tail[pre] >= 0) licm_next[licm_tail[pre]] = n;
@@ -3261,6 +3299,8 @@ static void s370_hoist_bases(void) {
                 h_blk[h_src1[i]] == h_blk[i] && s370_invariant_in(h_src2[i], hdr) &&
                 !s370_invariant_in(h_src1[h_src1[i]], hdr) && !bg_static_chain(h_src2[i])) { ad = h_src1[i]; b = h_src2[i]; }
             if (ad < 0 || h_val[ad] >= 0) { i = i + 1; continue; }
+            b = s370_pre_operand(b, hdr, pre);     /* pli370 */
+            if (b < 0) { i = i + 1; continue; }
             if (h_ninst + 1 >= HIR_MAX_INST) break;
             n = sp_new_inst(HI_ADDI, h_ty[i], b, -1, h_val[ad], pre);
             if (licm_tail[pre] >= 0) licm_next[licm_tail[pre]] = n;
@@ -3275,6 +3315,9 @@ static void s370_hoist_bases(void) {
         if (s370_invariant_in(h_src2[inner], hdr) && !s370_invariant_in(h_src1[inner], hdr)) { c = h_src2[inner]; a = h_src1[inner]; }
         else if (s370_invariant_in(h_src1[inner], hdr) && !s370_invariant_in(h_src2[inner], hdr)) { c = h_src1[inner]; a = h_src2[inner]; }
         else { i = i + 1; continue; }
+        b = s370_pre_operand(b, hdr, pre);     /* pli370 */
+        if (b >= 0) c = s370_pre_operand(c, hdr, pre);
+        if (b < 0 || c < 0) { i = i + 1; continue; }
         if (h_ninst + 1 >= HIR_MAX_INST) break;
         n = sp_new_inst(HI_ADD, h_ty[i], b, c, 0, pre);
         if (licm_tail[pre] >= 0) licm_next[licm_tail[pre]] = n;
