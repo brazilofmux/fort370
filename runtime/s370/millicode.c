@@ -27,7 +27,12 @@ typedef unsigned int UW;          /* 32 bits on the target and on the host */
 typedef long long DW;
 typedef unsigned long long UDW;
 
-#if defined(MVS370) || (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+/* cc370 predefines __MVS__, not MVS370 (the name cobc370's build
+ * passes), and GCC 3.4 has no __BYTE_ORDER__: tested on MVS370 alone,
+ * fort370's copy took the little-endian layout and swapped the words,
+ * so @@NEGDI2 and @@MULDI3 were wrong on the guest (found by pli370:
+ * 0 - (v+1) for v = -1 came out 2**32). */
+#if defined(__MVS__) || defined(MVS370) || (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
 typedef union { unsigned long long d; struct { UW hi, lo; } w; } Halves;   /* S/370: big-endian */
 #else
 typedef union { unsigned long long d; struct { UW lo, hi; } w; } Halves;   /* a little-endian host, for testing */
