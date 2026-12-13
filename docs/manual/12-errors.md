@@ -57,7 +57,33 @@ then `STANDARD FIXUP TAKEN` and the program goes on.  The first five
 errors of each number are printed in full; later ones are counted.
 The tenth error of a number ends the program, after `IHC900I`, with
 return code 16.  A program that had any errors ends with FORTLIB's
-`SUMMARY OF ERRORS`, the count of each.
+`SUMMARY OF ERRORS`, the count of each, on a page of its own.  A
+program that takes `SQRT(-4.0)` and prints the result with `F8.3`
+prints this on TK5 (cut here after register 15, to fit the page;
+registers 0 and 1 follow on each line):
+
+```
+IHC251I SQRT NEGATIVE ARGUMENT=-0.4000000E 01
+
+TRACEBACK  ROUTINE  CALLED FROM ISN   REG.  14   REG.  15
+
+           SQRT                       520A5930   000B98B8
+
+              F77MAIN                 420BEAF0   000A58E0
+
+ENTRY POINT=  000A58E0
+
+STANDARD FIXUP TAKEN , EXECUTION CONTINUING
+Y =   2.000
+```
+
+and on a new page:
+
+```
+SUMMARY OF ERRORS FOR THIS JOB   ERROR NUMBER   NUMBER OF ERRORS
+
+                                  251              1
+```
 
 Where FORT370's traceback differs from FORTLIB's: it has no ISNs
 (H's has none at `OPT=2` either); it names the main program `F77MAIN`;
