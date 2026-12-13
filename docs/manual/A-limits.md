@@ -7,7 +7,7 @@ too large for a table ends the compile with return code 12 and a
 message naming the table.  The limits below are the MVS compiler's,
 with the host's where they differ.
 
-## The source
+## The source {-}
 
 | | |
 |---|---|
@@ -18,7 +18,7 @@ with the host's where they differ.
 | Program units in one source | 256 (host 1024) |
 | `INCLUDE` | nested, but not into a text being read |
 
-## A program unit
+## A program unit {-}
 
 | | MVS | Host |
 |---|---:|---:|
@@ -58,7 +58,7 @@ with fits, the largest in `REGION=6144K`.  A unit too large is best
 split into subprograms, which is what H's limits asked of programs
 too.
 
-## A running program
+## A running program {-}
 
 | | |
 |---|---|
