@@ -1,4 +1,4 @@
-# Limits {-}
+# Appendix A: Limits {-}
 
 FORT370 compiles one program unit at a time, and its tables hold one
 unit.  On MVS they are sized to fit the compiler's region,
