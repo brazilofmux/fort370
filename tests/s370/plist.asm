@@ -695,7 +695,7 @@ C00159   DC    V(F77WREND)
 C00160   DC    F'1'
 Q00143   DC    C'('' >'',A6,'' OK'')'
 Q00144   DC    C'('' >'',A6,'' BAD'')'
-PLC      CSECT
+PLC      COM
          DS    0D
          DS    XL44
 F77@GO   CSECT

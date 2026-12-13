@@ -1431,7 +1431,7 @@ C00282   DC    V(F77WRBEG)
 C00283   DC    V(F77WREND)
 C00285   DC    V(F77DADON)
 Q00266   DC    C'(''  77'')'
-DA       CSECT
+DA       COM
          DS    0D
          DS    XL4
 F77@GO   CSECT

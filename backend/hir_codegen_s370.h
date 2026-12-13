@@ -4120,13 +4120,17 @@ static void gen_data(void) {
                 asm_stmt("", "DS", s370_line);
             }
         } else {
-            /* uninitialized: a CSECT of reserved storage.  COM would be
-             * the assembler's word for it, but as370 has no COM, and
-             * the whole program is compiled at once, so each block is
-             * defined exactly once anyway. */
+            /* uninitialized: reserved storage.  A COMMON block is a COM
+             * section, which the linkage editor merges by name with every
+             * other unit's, as long as the longest, and gives to a BLOCK
+             * DATA's CSECT of the name when there is one.  (It was a
+             * CSECT: units compiled apart each brought one, the linkage
+             * editor kept the first, and a longer block ran past it and a
+             * separate BLOCK DATA's values were lost.)  A unit's static
+             * storage stays a CSECT of its own. */
             int n;
             n = ps_gsize[i] > 0 ? ps_gsize[i] : 8;
-            asm_stmt(nm, "CSECT", "");
+            asm_stmt(nm, strncmp(ps_gname[i], "f77c_", 5) == 0 ? "COM" : "CSECT", "");
             asm_stmt("", "DS", "0D");
             if (n > 65535) { f_reset(); f_n((n + 7) / 8); f_c('D'); }   /* DS XL stops at 65535 */
             else { f_reset(); f_s("XL"); f_n(n); }

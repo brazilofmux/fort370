@@ -464,10 +464,10 @@ C00116   DC    A(G00115)
 C00117   DC    F'1'
 C00119   DC    A(G00118)
 C00120   DC    F'10'
-MIX      CSECT
+MIX      COM
          DS    0D
          DS    XL32
-#BLANK   CSECT
+#BLANK   COM
          DS    0D
          DS    XL8
 G00115   CSECT

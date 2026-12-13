@@ -430,7 +430,7 @@ P00098   DC    F'11'
 C00095   DC    V(F77WRBEG)
 C00097   DC    V(F77WRI)
 C00099   DC    V(F77WREND)
-FMTS     CSECT
+FMTS     COM
          DS    0D
          DS    XL6
 F77@GO   CSECT

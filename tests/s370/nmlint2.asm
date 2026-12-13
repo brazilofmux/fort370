@@ -406,7 +406,7 @@ Q00011   DC    C'PAIR'
 Q00012   DC    C'H'
 Q00013   DC    C'P'
 Q00014   DC    C'Q'
-BOX      CSECT
+BOX      COM
          DS    0D
          DS    XL16
 F77@GO   CSECT

@@ -221,7 +221,7 @@ S00042   DS    0D
          DS    D
 C00049   DC    A(INCB)
 C00050   DC    F'1'
-INCB     CSECT
+INCB     COM
          DS    0D
          DS    XL8
 F77@GO   CSECT

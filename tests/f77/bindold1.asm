@@ -212,7 +212,7 @@ S00045   DS    0D
          DS    8D
          DS    D
 C00051   DC    F'1'
-BLK      CSECT
+BLK      COM
          DS    0D
          DS    XL16
 F77@GO   CSECT

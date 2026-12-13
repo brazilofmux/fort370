@@ -379,7 +379,7 @@ S00075   DS    0D
          DS    8D
          DS    D
 C00082   DC    F'1'
-BLK1     CSECT
+BLK1     COM
          DS    0D
          DS    XL8
 F77@GO   CSECT

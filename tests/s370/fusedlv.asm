@@ -4625,7 +4625,7 @@ Q00038   DC    C'(A3/I8)'
 Q00039   DC    C'('' >OTHER '',A4,I4,F7.1)'
          DS    0D
 T00042   DS    671D
-VALS     CSECT
+VALS     COM
          DS    0D
          DS    XL560
 G00016   CSECT

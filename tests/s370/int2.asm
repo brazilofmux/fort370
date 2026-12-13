@@ -1040,7 +1040,7 @@ S00209   DS    0D
 C00219   DC    F'1'
 C00221   DC    F'0'
 C00220   DC    H'-2'
-C        CSECT
+C        COM
          DS    0D
          DS    XL8
 G00071   CSECT

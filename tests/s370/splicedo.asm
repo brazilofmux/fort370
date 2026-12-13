@@ -243,7 +243,7 @@ C00056   DC    X'4E00000000000000'
 C00054   DC    A(G00053)
 C00055   DC    F'0'
 C00058   DC    A(TOT)
-TOT      CSECT
+TOT      COM
          DS    0D
          DS    XL4
 G00053   CSECT

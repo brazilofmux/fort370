@@ -1557,7 +1557,7 @@ S00172   DS    0D
          DS    8D
          DS    D
 C00178   DC    X'4114000000000000'
-ZC       CSECT
+ZC       COM
          DS    0D
          DS    XL24
 G00113   CSECT
