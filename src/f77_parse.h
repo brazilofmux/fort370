@@ -3130,11 +3130,26 @@ static int f77_relat(void) {
     return a;
 }
 
+/* fort370: between two INTEGER values that are not logical, .AND.,
+ * .OR., .NOT., .EQV. and .NEQV. (.XOR.) are VAX FORTRAN's bitwise
+ * operations, and the result is an INTEGER.  The bits were computed but
+ * the result typed LOGICAL, so WRITE (6,'(I4)') 12 .AND. 10 printed T,
+ * and .NOT. of an integer was a logical not.  Logical operands are as
+ * before. */
+static int f77_bitwise(int alog, int aty, int blog, int bty) {
+    return !alog && !blog && aty == TY_INT && bty == TY_INT;
+}
+
 static int f77_not(void) {
     int v;
     if (lx_t == T_NOT) {
         f77_tok();
         v = f77_not();
+        if (f77_bitwise(ex_log, ex_ty, 0, TY_INT)) {
+            ex_ty = TY_INT;
+            ex_log = 0;
+            return hi_emit(HI_BNOT, TY_INT, v, -1, 0, NULL);
+        }
         ex_ty = TY_INT;
         ex_log = 1;
         return hi_emit(HI_NOT, TY_INT, v, -1, 0, NULL);
@@ -3145,13 +3160,16 @@ static int f77_not(void) {
 static int f77_and(void) {
     int a;
     int b;
+    int bit;
     a = f77_not();
     while (lx_t == T_AND) {
+        bit = !ex_log && ex_ty == TY_INT;
         f77_tok();
         b = f77_not();
+        bit = bit && f77_bitwise(ex_log, ex_ty, 0, TY_INT);
         a = hi_emit(HI_AND, TY_INT, a, b, 0, NULL);
         ex_ty = TY_INT;
-        ex_log = 1;
+        ex_log = !bit;
     }
     return a;
 }
@@ -3159,13 +3177,16 @@ static int f77_and(void) {
 static int f77_or(void) {
     int a;
     int b;
+    int bit;
     a = f77_and();
     while (lx_t == T_OR) {
+        bit = !ex_log && ex_ty == TY_INT;
         f77_tok();
         b = f77_and();
+        bit = bit && f77_bitwise(ex_log, ex_ty, 0, TY_INT);
         a = hi_emit(HI_OR, TY_INT, a, b, 0, NULL);
         ex_ty = TY_INT;
-        ex_log = 1;
+        ex_log = !bit;
     }
     return a;
 }
@@ -3191,13 +3212,16 @@ static int f77_expr(void) {
     a = f77_or();
     while (lx_t == T_EQV || lx_t == T_NEQV) {
         int op;
+        int bit;
         op = lx_t;
+        bit = !ex_log && ex_ty == TY_INT;
         f77_tok();
         b = f77_or();
+        bit = bit && f77_bitwise(ex_log, ex_ty, 0, TY_INT);
         a = hi_emit(HI_XOR, TY_INT, a, b, 0, NULL);
-        if (op == T_EQV) a = hi_emit(HI_NOT, TY_INT, a, -1, 0, NULL);
+        if (op == T_EQV) a = hi_emit(bit ? HI_BNOT : HI_NOT, TY_INT, a, -1, 0, NULL);
         ex_ty = TY_INT;
-        ex_log = 1;
+        ex_log = !bit;
     }
     f77_expr_depth = f77_expr_depth - 1;
     return a;
@@ -3626,6 +3650,11 @@ static int f77_stf_expand(int si) {
                 targs[n] = f77_stf_char_arg(f77_stf_arglen[si][n], v, ex_len);
             } else if (n < f77_stf_nargs[si]) {
                 targs[n] = f77_sym_temp(f77_stf_argty[si][n]);
+                /* fort370: a LOGICAL dummy's temporary is LOGICAL too, so
+                 * that .NOT. and the rest see a logical value in it */
+                f77_xr_off = 1;
+                f77_slog[targs[n]] = f77_slog[f77_sym(f77_stf_arg[si][n])];
+                f77_xr_off = 0;
                 f77_store_sym_val(targs[n], v, vty, vhi);
             }
             n = n + 1;
