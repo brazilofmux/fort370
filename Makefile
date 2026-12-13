@@ -131,7 +131,29 @@ out/mvs/F77RT.upd: runtime bench/mkrtlib.py bench/xmitpds.py out/f77
 	@mkdir -p out/mvs
 	$(MVSCLOCK) python3 bench/mkrtlib.py $@
 
+# The package as one zip, out/mvs/fort370-mvs.zip: the two XMITs, the
+# IEBUPDTE deck, the tape, F77CLG, INSTALL, CHANGES and the manual's PDF.
+# groups.io keeps one file per entry, so the zip is the whole package
+# there.  The PDF carries xelatex's own timestamp, so the zip is not the
+# same bytes twice; what it holds of the package is (its SHA256 file).
+# Build it after the CHANGES commit; the PDF needs podman running.
+out/mvs/fort370-manual.pdf: docs/manual/*.md docs/manual/manual.yaml docs/manual/header.tex out/f77
+	@mkdir -p out/mvs
+	python3 -I bench/manual.py build
+	cp out/manual/fort370.pdf $@
+
+out/mvs/fort370-mvs.zip: out/mvs/FORT370.xmit out/mvs/F77RT.upd out/mvs/FORT370.aws out/mvs/fort370-manual.pdf jcl/F77CLG.jcl docs/INSTALL-MVS.txt CHANGES.md
+	rm -rf out/mvs/fort370-mvs $@ && mkdir -p out/mvs/fort370-mvs
+	cp out/mvs/FORT370.xmit out/mvs/F77RT.xmit out/mvs/F77RT.upd out/mvs/FORT370.aws out/mvs/fort370-manual.pdf jcl/F77CLG.jcl CHANGES.md out/mvs/fort370-mvs/
+	cp docs/INSTALL-MVS.txt out/mvs/fort370-mvs/INSTALL.txt
+	cd out/mvs && shasum -a 256 fort370-mvs/FORT370.xmit fort370-mvs/F77RT.xmit fort370-mvs/F77RT.upd fort370-mvs/FORT370.aws > fort370-mvs/SHA256 \
+	    && touch -t 20$$(echo $(MVSCLOCK) | sed 's|.*ASMDATE=\([0-9]*\)/\([0-9]*\)/\([0-9]*\).*|\3\1\2|')1200 fort370-mvs/* fort370-mvs \
+	    && zip -qX -r fort370-mvs.zip fort370-mvs
+	@cat out/mvs/fort370-mvs/SHA256
+
+mvs-zip: out/mvs/fort370-mvs.zip
+
 clean:
 	rm -rf out
 
-.PHONY: all check-asm asm test runtime mvs clean manual manual-run
+.PHONY: all check-asm asm test runtime mvs mvs-zip clean manual manual-run

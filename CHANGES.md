@@ -8,6 +8,51 @@ names the fort370 commit it was built from, so `git log` between two
 entries has the detail. Host binaries for Linux, macOS and Windows come
 with each release, built and checked by CI on their own platforms.
 
+## 2026-12-13
+
+Tagged `v2026.12.13`: the FORT370 Language Reference, and the bugs
+found while writing it.
+Built from `da76746`: FORT370.xmit SHA256 `fa019b6e7421e9d4…`,
+646,080 bytes; F77RT.xmit SHA256 `22203f3392c4ed36…`, 634,640 bytes;
+F77RT.upd SHA256 `6bf684df61256e84…`, 651,440 bytes; FORT370.aws
+SHA256 `256524409da5d68a…`, 1,282,543 bytes.  All 192 FCVS programs,
+132 tests, the limit programs, the 600K source and the 85-deep
+nesting test compile on the guest to the host's assembler, byte for
+byte; the FCVS runs 3346 tests passed and the 2 failed by design; the
+tape restores, and programs compiled from it run.  The PDF of the
+manual, fort370-manual.pdf, is a release asset and in fort370-mvs.zip.
+
+- The FORT370 Language Reference, docs/manual: the language as FORT370
+  takes it, chapter by chapter, beside FORTRAN 77 and FORTRAN H, with
+  the limits in an appendix.  Every example in it is compiled and held
+  to its return code and message (`make test`), and every one that
+  runs was run on MVS 3.8j and printed what the manual shows
+  (`make manual-run`).  `make manual` builds it as HTML and PDF; the
+  PDF, fort370-manual.pdf, is in the release and in fort370-mvs.zip.
+- A COMMON block is a common section (COM), as FORTRAN H's are, where
+  it was a CSECT.  Units compiled in separate jobs and linked together
+  each brought their own copy of a block and the linkage editor kept
+  the first: a separately compiled BLOCK DATA's values were lost, and a
+  unit declaring the block longer wrote past it.  Now the linkage
+  editor makes one block, as long as the longest, and a BLOCK DATA's
+  values are in it.  Units compiled in one source were not affected.
+- `.AND.`, `.OR.`, `.NOT.`, `.EQV.` and `.NEQV.` between INTEGER
+  values give an INTEGER, bit by bit, as VAX FORTRAN's do: `12 .AND.
+  10` is 8, where it printed T, and `.NOT. 12` is -13.
+- Refused now, where they compiled to something undefined: a type
+  statement, DIMENSION, EXTERNAL or INTRINSIC after the first
+  executable statement; a label on two statements; an integer
+  constant past 2147483647; a DO, an IF, ELSE, END IF, END DO or END
+  as a logical IF's statement; a jump from before a DO loop into its
+  range.  None of the 192 FCVS programs or the tests is affected.
+- From pli370, which runs on fort370's back end: LICM takes a loop's
+  body from all its back edges (a store on the path to one latch could
+  be missed); a base address made inside a loop is copied to the
+  preheader before an instruction using it is hoisted; and the 64-bit
+  millicode takes S/370's word order on the guest.  No Fortran result
+  changes: fusedlv's code is shorter, and nothing else of FCVS or the
+  tests compiles differently.
+
 ## 2026-11-03
 
 Tagged `v2026.11.03`: the variable's name beside each storage operand

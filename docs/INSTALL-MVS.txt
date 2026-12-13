@@ -15,6 +15,9 @@ The MVS package is the compiler and its runtime:
   FORT370.aws    both libraries, IEBCOPY unloaded, and F77CLG, on a
                  standard-label tape for Hercules: one IEBCOPY job
                  restores them (section 0), no file transfer
+  fort370-manual.pdf
+                 the FORT370 Language Reference: the language as
+                 FORT370 takes it, beside FORTRAN 77 and FORTRAN H
 
 Nothing here needs a C compiler on MVS.  Both were cross-built on a
 host with mvslovers' cc370 and libc370, and these are the results.
@@ -23,17 +26,17 @@ These instructions do not go stale, but the figures below describe one
 particular build.  Check them against whatever you actually downloaded
 rather than against this file.
 
-  FORT370.xmit  SHA256 97a7ee1ba98f124f6c5af5dcaeac7141578b519b9ace64dc3afc29e4cad84299
-                631840 bytes, FB80 when it lands on the guest
-  F77RT.xmit    SHA256 2d4897ea76084977506b7ecd2560a66332241c4e9ac7891bdd394d18ae3163ba
-                632720 bytes, FB80
-  F77RT.upd     SHA256 94adc8c368cc6deffb43f0eb89f3d5533e2b645cd99964194b026a46c3ba1104
-                649520 bytes, FB80
-  FORT370.aws   SHA256 1c2873d04ebdc56d3ac0aac851c8ae7911542ca9a4c9344602e2cd520e43f77e
-                1266441 bytes, an AWS tape image
-  built         from fort370 b8d8a1b (release 2026-10-26) with mvslovers'
+  FORT370.xmit  SHA256 fa019b6e7421e9d44ded9ab3ab5b7a9eaaaaf329248e12fce792ed67d2572aa9
+                646080 bytes, FB80 when it lands on the guest
+  F77RT.xmit    SHA256 22203f3392c4ed369e0be7470bc2d5e246ea8afb668046bbd49dcae5df836d0e
+                634640 bytes, FB80
+  F77RT.upd     SHA256 6bf684df61256e8483afea65d00ff6d0b2a153f405a70eba48a3def661b8edca
+                651440 bytes, FB80
+  FORT370.aws   SHA256 256524409da5d68a0c8646ec22eee0f4babbaf1ba17234107e9c877e79d95270
+                1282543 bytes, an AWS tape image
+  built         from fort370 da76746 (release 2026-12-13) with mvslovers'
                 cc370 1.6.3 and libc370 2.16.0
-  tested        all 192 FCVS programs, 130 test programs and a unit
+  tested        all 192 FCVS programs, 132 test programs and a unit
                 at each size limit compiled on the guest by this
                 module in REGION=6144K, the assembler byte for
                 byte the host compiler's (bench/port-sweep.py);
@@ -68,8 +71,8 @@ files, are the same libraries the other way.
      COPY INDD=TAPE2,OUTDD=F77RT
     /*
 
-  The libraries take their DCBs from the tape.  F77RT is 198 members
-  and 223 aliases, all loaded: IEB154I for each.  The third file,
+  The libraries take their DCBs from the tape.  F77RT is 202 members
+  and 234 aliases, all loaded: IEB154I for each.  The third file,
   F77CLG.JCL (FB 80, LABEL=(3,SL)), is the procedure: IEBGENER it into
   a PROCLIB member, or copy it into a job.  For a new release into the
   libraries you have, give LOADLIB and F77RT DISP=OLD (no SPACE) and
