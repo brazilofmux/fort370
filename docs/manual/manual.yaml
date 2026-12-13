@@ -16,3 +16,4 @@ chapters:
   - 09-format.md
   - 10-subprograms.md
   - 11-intrinsics.md
+  - 12-errors.md
