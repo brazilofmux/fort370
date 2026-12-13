@@ -61,6 +61,7 @@ static int    lx_t;                    /* token kind */
 static char   lex_name[F77_MAX_NAME];  /* T_NAME text (upper case) */
 static int    lex_namelen;
 static int    lex_ival;                /* T_ICON value */
+static int    lex_icon_big;            /* fort370: an integer constant past 2147483648 seen */
 static double lex_dval;                /* T_RCON / T_DCON value */
 static char   lex_ftext[128];          /* T_RCON / T_DCON source text, D as E */
 static int    lex_sidx;                /* T_SCON: string-pool index */
@@ -188,6 +189,16 @@ static int f77_number(char *ts, char *te, char *pe) {
 
     if (!isreal) {
         lex_ival = f77_digits_val(ts, te);
+        {
+            /* fort370: past a fullword it wrapped without a word,
+             * 2147483649 to -2147483647.  2147483648 itself is let be:
+             * negated, it is the least INTEGER. */
+            char *q;
+            double d;
+            d = 0.0;
+            for (q = ts; q < te && *q >= '0' && *q <= '9'; q++) d = d * 10.0 + (*q - '0');
+            if (d > 2147483648.0) lex_icon_big = 1;
+        }
         lx_t = T_ICON;
     } else {
 #ifdef __MVS__

@@ -31,6 +31,11 @@ rc lateext 8
 # a label on two statements
 printf '      GO TO 10\n   10 X = 1.0\n   10 X = 2.0\n      END\n' > $T/twolab.f
 rc twolab 8
+# an integer constant past a fullword, which wrapped; -2147483648 is let be
+printf '      I = 99999999999\n      END\n' > $T/bigint.f
+rc bigint 8
+printf '      I = -2147483648\n      END\n' > $T/minint.f
+rc minint 0
 python3 bench/limits.py straight 12000 > $T/big.f
 rc big 12
 python3 bench/limits.py calls 600 > $T/calls.f

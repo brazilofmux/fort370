@@ -9122,6 +9122,8 @@ done:
      * INTEGER N/9000/, LEN/30000/ lost both values and every name after
      * them.  A statement that already reported an error is left be. */
     if (lx_t != T_EOF && f77_nerr == nerr0) f77_error("unexpected text after the statement");
+    if (lex_icon_big && f77_nerr == nerr0) f77_error("an integer constant past 2147483647");
+    lex_icon_big = 0;
     /* If this statement carried a label that closes one or more DO
      * loops, close them now -- the terminal statement is part of the
      * loop body and has just been emitted. */
