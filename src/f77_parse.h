@@ -4204,6 +4204,15 @@ static void f77_stmt_decl(int ty, int skip) {
     int tnar;
     clen = 1;
     tnar = 0;
+    /* fort370: as COMMON and SAVE are.  Taken late, a type changed a
+     * name the statements before it had already used as the other one:
+     * A = Y, then INTEGER A, stored a REAL's bits and read them as an
+     * INTEGER's. */
+    if (!f77_decls_open && f77_inline_depth == 0) {
+        f77_error(ty < 0 ? "DIMENSION after the first executable statement"
+                         : "a type statement after the first executable statement");
+        return;
+    }
     f77_scan_from(skip);
     /* Type-level length: REAL*8 X, CHARACTER*10 S.  Per-name forms
      * (REAL X*8, CHARACTER S*10) are below. */
@@ -8782,6 +8791,7 @@ static void f77_statement(void) {
         /* Names of external procedures.  Recorded so that passing one
          * as an actual argument is refused instead of passing the
          * address of a variable of that name. */
+        if (!f77_decls_open && f77_inline_depth == 0) { f77_error("EXTERNAL after the first executable statement"); goto done; }
         f77_scan_from(n);
         while (lx_t == T_NAME) {
             f77_sexternal[f77_sym(lex_name)] = 1;
@@ -8792,6 +8802,7 @@ static void f77_statement(void) {
         goto done;
     }
     if ((n = f77_starts("INTRINSIC")) != 0) {
+        if (!f77_decls_open && f77_inline_depth == 0) { f77_error("INTRINSIC after the first executable statement"); goto done; }
         f77_scan_from(n);
         while (lx_t == T_NAME) {
             f77_sintrinsic[f77_sym(lex_name)] = 1;

@@ -21,6 +21,13 @@ printf '      X = (1.0\n      END\n' > $T/syntax.f
 rc syntax 8
 printf '      X = (1.0\n' > $T/both.f
 rc both 8
+# a type statement after an executable one: refused, not half applied
+printf '      SUBROUTINE S(Y)\n      A = Y\n      INTEGER A\n      Y = A\n      END\n' > $T/late.f
+rc late 8
+printf '      X = 1.0\n      DIMENSION B(2)\n      END\n' > $T/latedim.f
+rc latedim 8
+printf '      X = 1.0\n      EXTERNAL F\n      END\n' > $T/lateext.f
+rc lateext 8
 python3 bench/limits.py straight 12000 > $T/big.f
 rc big 12
 python3 bench/limits.py calls 600 > $T/calls.f
