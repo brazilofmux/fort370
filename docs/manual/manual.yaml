@@ -1,0 +1,8 @@
+# The FORT370 reference manual: its title block and its chapters, in
+# order (bench/manual.py reads this; `make manual` builds the book).
+title: "FORT370 Language Reference"
+subtitle: "FORTRAN 77 for MVS 3.8j"
+status: "Draft"
+chapters:
+  - 00-preface.md
+  - 01-differences.md

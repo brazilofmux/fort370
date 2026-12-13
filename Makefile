@@ -54,6 +54,16 @@ test: out/f77
 	@sh tests/host/rc.sh
 	@sh tests/host/listing.sh
 	@CC="$(CC)" sh tests/host/stream.sh
+	@if command -v python3 >/dev/null; then python3 -I bench/manual.py check; fi
+
+# The reference manual (docs/manual): out/manual/fort370.html by pandoc,
+# fort370.pdf by pandoc and xelatex in a container (bench/manual.py).
+# manual-run runs its .run examples on MVS (TK5 up) and checks their print.
+manual: out/f77
+	python3 -I bench/manual.py build
+
+manual-run: out/f77
+	python3 -I bench/manual.py run
 
 RT := f77rt f77misc $(shell cat runtime/s370/f77int.lst) f77dtoa f77main f77err f77math f77mz f77mzc f77mchk f77mlr f77mld f77rec millicode
 runtime: $(RT:%=out/crt/%.o) out/crt/f77ishim.o out/crt/f77cshim.o out/crt/f77xsum.o out/crt/f77msq.o out/crt/f77mtan.o out/crt/f77matn.o out/crt/f77mexp.o out/crt/f77spie.o
@@ -124,4 +134,4 @@ out/mvs/F77RT.upd: runtime bench/mkrtlib.py bench/xmitpds.py out/f77
 clean:
 	rm -rf out
 
-.PHONY: all check-asm asm test runtime mvs clean
+.PHONY: all check-asm asm test runtime mvs clean manual manual-run

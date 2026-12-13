@@ -150,6 +150,9 @@ direct-access file is a DASD data set of fixed blocks, RECL bytes each.
                           make mvs (FORT370.xmit, F77RT.xmit and F77RT.upd)
     jcl/F77CLG.jcl        compile, assemble, link and go on MVS
     docs/INSTALL-MVS.txt  installing and running the compiler on MVS
+    docs/manual/          the FORT370 Language Reference, a draft: every
+                          example compiled by make test, the ones that show
+                          their output run on MVS; make manual builds it
     CHANGES.md            what each release brought
     PROVENANCE.md         where the copies came from, and how to check them
     docs/FORTRAN-H.md     the measurement, and why it is measured
