@@ -12,3 +12,4 @@ chapters:
   - 05-specification.md
   - 06-expressions.md
   - 07-control.md
+  - 08-io.md
