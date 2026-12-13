@@ -8726,6 +8726,24 @@ static void f77_statement(void) {
             lx_stmt_len = i;
             lx_stmt[i] = 0;
             lx_stmt_label = -1;
+            /* fort370: F77 11.5 -- the statement may not be a DO, a block
+             * IF's own, an END or another logical IF.  A DO was taken
+             * and its loop opened in the IF's branch, closed outside it:
+             * a loop with no way in that ran on the wrong path. */
+            {
+                int c2;
+                c2 = f77_classify();
+                if (c2 == S_DO || c2 == S_IF_BLOCK || c2 == S_IF_LOGIC ||
+                    (c2 == S_KEYWORD && (f77_starts("ELSE") || f77_starts("ENDIF") ||
+                                         f77_starts("ENDDO") || f77_is_unit_end()))) {
+                    f77_error("a logical IF's statement cannot be a DO, an IF, ELSE, END IF, END DO or END");
+                    lx_stmt_label = save_label;
+                    f77_goto_blk(b_end);
+                    f77_begin_blk(b_end);
+                    lx_t = T_EOF;
+                    goto done;
+                }
+            }
             f77_statement();
             lx_stmt_label = save_label;
             f77_lst_isn_skip();   /* fort370: H numbers the statement in it too, unlisted */

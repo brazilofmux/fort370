@@ -36,6 +36,9 @@ printf '      I = 99999999999\n      END\n' > $T/bigint.f
 rc bigint 8
 printf '      I = -2147483648\n      END\n' > $T/minint.f
 rc minint 0
+# a DO as a logical IF's statement, which opened a loop in the IF's branch
+printf '      IF (X .GT. 1.0) DO 10 I = 1, 2\n   10 CONTINUE\n      END\n' > $T/ifdo.f
+rc ifdo 8
 python3 bench/limits.py straight 12000 > $T/big.f
 rc big 12
 python3 bench/limits.py calls 600 > $T/calls.f
