@@ -57,13 +57,15 @@ statement, an `END`, or another logical `IF`:
 
 A **block IF** chooses one of several blocks of statements:
 
-    IF (e1) THEN
-       block 1
-    ELSE IF (e2) THEN
-       block 2
-    ELSE
-       block 3
-    END IF
+```{.fortran}
+      IF (e1) THEN
+         block 1
+      ELSE IF (e2) THEN
+         block 2
+      ELSE
+         block 3
+      END IF
+```
 
 The first block whose condition is true is executed, or the `ELSE`
 block when none is; then the statement after `END IF`.  There may be
@@ -77,9 +79,11 @@ inside the other.
 A **DO loop** executes the statements of its range a counted number of
 times:
 
-    DO 10 I = m1, m2, m3
-       ...
-    10 CONTINUE
+```{.fortran}
+      DO 10 I = m1, m2, m3
+         ...
+   10 CONTINUE
+```
 
 The range runs from the statement after the `DO` to the terminal
 statement, the one labelled `10`, and includes it.  The **DO

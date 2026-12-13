@@ -80,9 +80,11 @@ alone is `CHARACTER*1`.  The length is an integer constant, a
 argument, a `PARAMETER` constant, or a function that takes its length
 from its caller:
 
-    CHARACTER*8 NAME, LINE*132
-    CHARACTER*(2*N+1) FIELD          ! N a PARAMETER
-    CHARACTER*(*) TEXT               ! a dummy argument
+```{.fortran}
+      CHARACTER*8 NAME, LINE*132
+      CHARACTER*(2*N+1) FIELD          ! N a PARAMETER
+      CHARACTER*(*) TEXT               ! a dummy argument
+```
 
 The characters are EBCDIC, and comparisons of character values with
 `.LT.` and the rest are in EBCDIC's order, in which lower case comes

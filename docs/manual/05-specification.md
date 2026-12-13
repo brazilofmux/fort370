@@ -10,18 +10,22 @@ to no instructions.
 A type statement names the type of the names in its list, and may give
 each its dimensions, its length and an initial value:
 
-    INTEGER I, J, K(10)
-    REAL*8 X, Y(3,3)
-    DOUBLE PRECISION D
-    COMPLEX Z, W*16
-    LOGICAL*1 FLAGS(80)
-    CHARACTER*8 NAME, LINES(60)*132
+```{.fortran}
+      INTEGER I, J, K(10)
+      REAL*8 X, Y(3,3)
+      DOUBLE PRECISION D
+      COMPLEX Z, W*16
+      LOGICAL*1 FLAGS(80)
+      CHARACTER*8 NAME, LINES(60)*132
+```
 
 FORTRAN IV's initial values, a value list between slashes after a
 name, are taken too, as a `DATA` statement would give them:
 
-    REAL X/1.0/, Y(3)/3*2.0/
-    INTEGER*4 N/100/
+```{.fortran}
+      REAL X/1.0/, Y(3)/3*2.0/
+      INTEGER*4 N/100/
+```
 
 A type statement may name a function, to give its result that type
 (section 10.2).
@@ -31,8 +35,10 @@ A type statement may name a function, to give its result that type
 `IMPLICIT` changes the type that a name's first letter gives it, for a
 letter or a range of them:
 
-    IMPLICIT DOUBLE PRECISION (A-H, O-Z)
-    IMPLICIT INTEGER*2 (I-K), CHARACTER*8 (C), LOGICAL (L)
+```{.fortran}
+      IMPLICIT DOUBLE PRECISION (A-H, O-Z)
+      IMPLICIT INTEGER*2 (I-K), CHARACTER*8 (C), LOGICAL (L)
+```
 
 `IMPLICIT NONE`, from MIL-STD-1753, gives no letter a type, so that
 every name must be given one by a type statement; a name used without
@@ -59,9 +65,11 @@ upper bound, `L:U`, or as an upper bound alone, the lower then being
 each dimension.  The dimensions are given in a type statement, in
 `DIMENSION`, or in `COMMON`:
 
-    DIMENSION A(100), GRID(-5:5, 0:10)
-    REAL B(3,3,3)
-    COMMON /TABLE/ T(1000)
+```{.fortran}
+      DIMENSION A(100), GRID(-5:5, 0:10)
+      REAL B(3,3,3)
+      COMMON /TABLE/ T(1000)
+```
 
 An array is held in column order, as FORTRAN has always held it: the
 first subscript varies fastest.  `A(I,J)` of an `A(M,N)` is element
@@ -96,9 +104,11 @@ not checked when the program runs.
 program unit naming the block shares.  A block has a name between
 slashes, or none, which is blank `COMMON`:
 
-    COMMON /COEF/ A, B, C(10)
-    COMMON X, Y               ! blank COMMON
-    COMMON /COEF/ D           ! continues /COEF/ after C
+```{.fortran}
+      COMMON /COEF/ A, B, C(10)
+      COMMON X, Y               ! blank COMMON
+      COMMON /COEF/ D           ! continues /COEF/ after C
+```
 
 Each unit may lay out a block differently: what the block holds is its
 bytes, and a unit's names for them are its own.  On MVS a named block
@@ -121,8 +131,10 @@ unit (section 5.9), or, as FORTRAN H allows, in any unit.
 `EQUIVALENCE` makes names share storage: each parenthesized list
 names items that begin at the same byte.
 
-    DIMENSION A(4), B(2)
-    EQUIVALENCE (A(3), B(1)), (X, I)
+```{.fortran}
+      DIMENSION A(4), B(2)
+      EQUIVALENCE (A(3), B(1)), (X, I)
+```
 
 Items of any types may be made equivalent, as H allows, and the bytes
 are simply shared: an `INTEGER` equivalent to a `REAL` sees the REAL's
@@ -141,10 +153,12 @@ not before its start:
 
 `PARAMETER` gives a name to a constant:
 
-    PARAMETER (N = 100, M = 2*N + 1)
-    PARAMETER (PI = 3.14159265, TWOPI = 2.0*PI)
-    CHARACTER*(*) TITLE
-    PARAMETER (TITLE = 'RESULTS')
+```{.fortran}
+      PARAMETER (N = 100, M = 2*N + 1)
+      PARAMETER (PI = 3.14159265, TWOPI = 2.0*PI)
+      CHARACTER*(*) TITLE
+      PARAMETER (TITLE = 'RESULTS')
+```
 
 The value is a constant expression: constants, names already given by
 `PARAMETER`, the operators `+`, `-`, `*`, `/` and `**` (with an
@@ -161,10 +175,12 @@ write the constant whole.
 actual argument; `INTRINSIC` names an intrinsic function for the same
 purpose (section 10.5):
 
-    EXTERNAL FCN
-    INTRINSIC SIN, DSQRT
-    CALL INTEG(FCN, 0.0, 1.0, R1)
-    CALL INTEG(SIN, 0.0, 1.0, R2)
+```{.fortran}
+      EXTERNAL FCN
+      INTRINSIC SIN, DSQRT
+      CALL INTEG(FCN, 0.0, 1.0, R1)
+      CALL INTEG(SIN, 0.0, 1.0, R2)
+```
 
 `EXTERNAL` also lets a program's own subprogram have the name of an
 intrinsic function, which it then replaces in that unit.
@@ -181,9 +197,11 @@ with a list of names, a list of named blocks, `/NAME/`, or alone.
 `DATA` gives variables, array elements, arrays and substrings their
 values before the program starts:
 
-    DATA A, B, C /1.0, 2.0, 3.0/
-    DATA TABLE /100*0.0/
-    DATA (V(I), I = 1, 10, 2) /5*1.0/, NAME /'NONE'/
+```{.fortran}
+      DATA A, B, C /1.0, 2.0, 3.0/
+      DATA TABLE /100*0.0/
+      DATA (V(I), I = 1, 10, 2) /5*1.0/, NAME /'NONE'/
+```
 
 `r*c` repeats the constant `c` `r` times.  An implied `DO`, as above,
 names some of an array's elements.  The values must be exactly as many

@@ -142,9 +142,11 @@ first executable statement, and refuses one after it.
 `INCLUDE` copies a text into the source in its place, as MIL-STD-1753
 has it.  It is a line of its own, written in any of three ways:
 
-    INCLUDE 'COMMON'
-    INCLUDE (COMMON)
-    INCLUDE COMMON
+```{.fortran}
+      INCLUDE 'COMMON'
+      INCLUDE (COMMON)
+      INCLUDE COMMON
+```
 
 On MVS the text is the member of that name in the PDS on the compile
 step's `SYSLIB` DD.  A directory and an extension are dropped from the
