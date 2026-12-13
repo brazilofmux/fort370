@@ -28,6 +28,9 @@ printf '      X = 1.0\n      DIMENSION B(2)\n      END\n' > $T/latedim.f
 rc latedim 8
 printf '      X = 1.0\n      EXTERNAL F\n      END\n' > $T/lateext.f
 rc lateext 8
+# a label on two statements
+printf '      GO TO 10\n   10 X = 1.0\n   10 X = 2.0\n      END\n' > $T/twolab.f
+rc twolab 8
 python3 bench/limits.py straight 12000 > $T/big.f
 rc big 12
 python3 bench/limits.py calls 600 > $T/calls.f

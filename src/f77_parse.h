@@ -822,7 +822,16 @@ static int f77_label_def(int n) {
     b = f77_label_blk(n);
     f77_xr_def_on = 0;
     for (q = f77_label_base; q < f77_nlabel; q++)
-        if (f77_lnum[q] == n) f77_ldef[q] = 1;
+        if (f77_lnum[q] == n) {
+            /* fort370: a second statement with the label was taken without
+             * a word, and a GO TO went to whichever block it fell on */
+            if (f77_ldef[q]) {
+                char msg[64];
+                sprintf(msg, "statement label %d is on two statements", n);
+                f77_error(msg);
+            }
+            f77_ldef[q] = 1;
+        }
     return b;
 }
 
