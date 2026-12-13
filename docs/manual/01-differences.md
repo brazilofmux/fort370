@@ -173,7 +173,7 @@ Under H the loop is run once, and the same program prints
 the same number read by `E`, `F`, `D`, `G` or list-directed input are
 the same value, the nearest one of its type.  H truncates a REAL
 constant instead, so a REAL here can be one unit above H's in its last
-hexadecimal place (0.1 is X'4119999A' here, X'41199999' under H), and
+hexadecimal place (0.1 is X'4019999A' here, X'40199999' under H), and
 so can whatever a program computes from it.
 
 **Output.**  `E`, `F`, `D` and `G` editing print the value's own

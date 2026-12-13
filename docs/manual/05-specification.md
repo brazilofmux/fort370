@@ -113,8 +113,9 @@ slashes, or none, which is blank `COMMON`:
 Each unit may lay out a block differently: what the block holds is its
 bytes, and a unit's names for them are its own.  On MVS a named block
 is a control section of its name, and blank `COMMON` the section
-`#BLANK`.  Within one compilation each block is laid down once, as
-long as the longest unit makes it.
+`#BLANK`, a common section the linkage editor makes once for the
+whole program, as long as the longest unit makes it, however the units
+were compiled.
 
 Members are laid out in their order, each right after the one before,
 with no padding, as FORTRAN H lays them out.  A `DOUBLE PRECISION`

@@ -103,7 +103,7 @@ A **real constant** has a decimal point, an exponent, or both: `1.0`,
 `1.`, `.5`, `2E10`, `1.5E-3`.  A **double precision constant** has a
 `D` exponent: `1D0`, `3.14159265358979D0`.  A decimal constant is the
 nearest value of its type to the decimal number, rounded once.  (H
-truncates a REAL constant, so 0.1 is X'4119999A' here and X'41199999'
+truncates a REAL constant, so 0.1 is X'4019999A' here and X'40199999'
 under H.)  A constant past the largest value of its type is the
 largest value, and one below the smallest is zero.
 
@@ -161,6 +161,6 @@ DOUBLE PRECISION's, and a COMPLEX*16 made from a constant with a
 ```
 
 ```{.output}
- -25536 4119999A 411999999999999A
+ -25536 4019999A 401999999999999A
   0.333333  0.666667 IT'S
 ```
