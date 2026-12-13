@@ -174,7 +174,7 @@ write the constant whole.
 
 `EXTERNAL` names a subprogram, so that the name may be passed as an
 actual argument; `INTRINSIC` names an intrinsic function for the same
-purpose (section 10.5):
+purpose (section 10.4):
 
 ```{.fortran}
       EXTERNAL FCN

@@ -78,8 +78,9 @@ relational ones:
 
 As VAX FORTRAN does, FORT370 also takes `.XOR.` for `.NEQV.`; `.EQ.`
 and `.NE.` between two `LOGICAL` values for `.EQV.` and `.NEQV.`; and
-`.AND.`, `.OR.` and `.NOT.` between `INTEGER` values, which then work
-bit by bit, as `IAND`, `IOR` and `NOT` do (section 11.7).
+`.AND.`, `.OR.`, `.NOT.`, `.EQV.` and `.NEQV.` between `INTEGER`
+values, which then work bit by bit, as `IAND`, `IOR`, `NOT` and `IEOR`
+do (section 11.7), and give an `INTEGER`.
 
 ```{.fortran .compile .run}
       PROGRAM LOGIC
