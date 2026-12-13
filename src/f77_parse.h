@@ -815,6 +815,7 @@ static int f77_label_blk(int n) {
 /* A statement carries label n: its block, marked defined.  (Its own
  * function: inline in f77_statement it pushed a branch there out of
  * cc370's addressability.) */
+static int f77_into_do(int q);
 static int f77_label_def(int n) {
     int b;
     int q;
@@ -829,6 +830,19 @@ static int f77_label_def(int n) {
                 char msg[64];
                 sprintf(msg, "statement label %d is on two statements", n);
                 f77_error(msg);
+            } else {
+                /* fort370: a label a statement before the innermost open
+                 * DO referred to, carried by a statement in its range: a
+                 * jump into the loop, which F77 forbids (11.10.8) and
+                 * which reached the back end with the loop's values
+                 * undefined on that path (rc 16).  A label is entered
+                 * when first mentioned, so one entered before the DO
+                 * opened was mentioned before it. */
+                if (f77_into_do(q)) {
+                    char msg[80];
+                    sprintf(msg, "a jump from before a DO loop into its range, to label %d", n);
+                    f77_error(msg);
+                }
             }
             f77_ldef[q] = 1;
         }
@@ -899,6 +913,7 @@ static int f77_find_format(int label) {
 
 static int ctl_kind[F77_MAX_CTL];
 static int ctl_label[F77_MAX_CTL];   /* DO: terminal statement label */
+static int ctl_lbase[F77_MAX_CTL];   /* fort370: DO: the labels known when it opened */
 static int ctl_var[F77_MAX_CTL];     /* DO: symbol index */
 static int ctl_step[F77_MAX_CTL];    /* DO: HIR value of the step */
 static int ctl_stephi[F77_MAX_CTL];  /* DO: hi word of a DOUBLE step */
@@ -916,6 +931,15 @@ static int ctl_n;
  * without this floor parsing the callee's label popped the CALLER's
  * loop off the control stack. */
 static int f77_ctl_base;
+
+/* fort370: is label entry q, about to be defined, one that was entered
+ * before the innermost open DO opened (see f77_label_def)? */
+static int f77_into_do(int q) {
+    int k;
+    k = ctl_n - 1;
+    while (k >= f77_ctl_base && ctl_kind[k] != F77_CTL_DO) k = k - 1;
+    return k >= f77_ctl_base && q < ctl_lbase[k];
+}
 
 static void f77_ctl_reset(void) { ctl_n = 0; f77_ctl_base = 0; }
 
@@ -5573,6 +5597,7 @@ static void f77_open_do(void) {
     if (ctl_n >= F77_MAX_CTL) { f77_limit("control nesting too deep"); return; }
     ctl_kind[ctl_n] = F77_CTL_DO;
     ctl_label[ctl_n] = lab;
+    ctl_lbase[ctl_n] = f77_nlabel;
     f77_xr_label(lab, 0);
     ctl_var[ctl_n] = s;
     ctl_step[ctl_n] = m3;
@@ -5680,6 +5705,7 @@ static void f77_open_dowhile(void) {
     if (ctl_n >= F77_MAX_CTL) { f77_limit("control nesting too deep"); return; }
     ctl_kind[ctl_n] = F77_CTL_DO;
     ctl_label[ctl_n] = lab;
+    ctl_lbase[ctl_n] = f77_nlabel;
     f77_xr_label(lab, 0);
     ctl_var[ctl_n] = -1;
     ctl_test[ctl_n] = b_test;

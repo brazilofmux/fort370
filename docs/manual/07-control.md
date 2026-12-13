@@ -23,8 +23,16 @@ A `GO TO` may leave a `DO` loop or an `IF` block at any point, but may
 not go into one from outside it.  (FORTRAN IV's extended range, a
 jump out of the innermost loop and back into it, compiles as such a
 program means it.)  A jump into a loop from before the loop is an
-error, though FORT370 reports it badly, as a failure of its own back
-end with return code 16.
+error:
+
+```{.fortran .error expect="a jump from before a DO loop into its range"}
+      PROGRAM INTO
+      GO TO 10
+      DO 20 I = 1, 5
+   10 X = 1.0
+   20 CONTINUE
+      END
+```
 
 ## The arithmetic IF
 

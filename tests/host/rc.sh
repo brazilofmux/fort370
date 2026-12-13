@@ -39,6 +39,12 @@ rc minint 0
 # a DO as a logical IF's statement, which opened a loop in the IF's branch
 printf '      IF (X .GT. 1.0) DO 10 I = 1, 2\n   10 CONTINUE\n      END\n' > $T/ifdo.f
 rc ifdo 8
+# a jump into a DO loop from before it (the back end failed, rc 16);
+# FORTRAN IV's extended range, out of the loop and back, still compiles
+printf '      GO TO 10\n      DO 20 I = 1, 5\n   10 X = 1.0\n   20 CONTINUE\n      END\n' > $T/into.f
+rc into 8
+printf '      DO 20 I = 1, 5\n      GO TO 30\n   10 X = 1.0\n   20 CONTINUE\n      STOP\n   30 Y = 2.0\n      GO TO 10\n      END\n' > $T/extrange.f
+rc extrange 0
 python3 bench/limits.py straight 12000 > $T/big.f
 rc big 12
 python3 bench/limits.py calls 600 > $T/calls.f
