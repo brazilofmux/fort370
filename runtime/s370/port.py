@@ -62,6 +62,10 @@ for ty, name, args in protos:
     h.append('%s %s(%s) __asm__("%s");' % (ty, name, args, extname(name)))
 h += ['', '/* the mathematical functions: the runtime\'s own calls go to the cores */',
       '#include "f77m.h"']
+h += ['', '/* messages, on unit 6 (f77err.c); f77e_quiet: an error the program handles */',
+      'void f77e_msg(const char *fmt, ...) __asm__("F77EMSG");',
+      'void f77e_eof(int unit) __asm__("F77EEOF");',
+      'extern int f77e_quiet;']
 h += ['', '/* the compiler\'s names for AINT/ANINT and their DOUBLE PRECISION forms */',
       'double f77_dint(double) __asm__("F77DINT");',
       'double f77_dnint(double) __asm__("F77DNINT");',
@@ -626,13 +630,17 @@ static int fio_ru_begin(int unit, int flags) {
     fio_position(0, unit);
     fio_upos = 0;
     if (fio_udirect[unit]) {
+        f77e_quiet = flags & 2;
         rc = f77d_read(unit, fio_ddof(unit), fio_urecl[unit], fio_ucur[unit], fio_urec);
+        f77e_quiet = 0;
         if (rc == 0) { fio_ulen = fio_urecl[unit]; fio_ucur[unit]++; return 0; }
         if (flags & 2) return 2;
         fprintf(stderr, "f77: unit %d: record %d does not exist\\n", unit, fio_ucur[unit]);
         exit(2);
     }
+    f77e_quiet = flags & 2;
     rc = f77s_read(unit, fio_ddof(unit), fio_urec, FIO_MAXUREC, &n);
+    f77e_quiet = 0;
     if (rc == 0) { fio_ulen = n; return 0; }
     if (rc == 1) {
         fio_uaeof[unit] = 1;
@@ -841,6 +849,21 @@ rep('''    if (fio_len == 0) fputc(' ', f);
     if (fio_len == 0) fputc(' ', f);
     fwrite(fio_line, 1, (size_t)fio_len, f);''')
 s = re.sub(r'\bexit\(2\);', 'fio_exit(2);', s)
+# the messages that end a program go to unit 6, by f77err.c; an end of
+# file is FORTRAN H's IHC217I and return code 16
+s = s.replace('fprintf(stderr, "f77: ', 'f77e_msg("f77: ')
+rep('f77e_msg("f77: end of file on READ\\n");', 'fio_ateof();', 3)
+rep('''        f77e_msg("f77: end of file on unit %d looking for NAMELIST &%s\\n", nml_unit, nml_grp);
+        fio_exit(2);''', '''        f77e_eof(nml_unit);
+        fio_exit(16);''')
+rep('''/* Mid-statement end of file is an error:''', '''/* End of file with nowhere to go.  An internal file, which FORTRAN H
+ * has not, says so in the runtime's words. */
+static void fio_ateof(void) {
+    if (fio_unit >= 0) { f77e_eof(fio_unit); fio_exit(16); }
+    f77e_msg("f77: end of file on READ\\n");
+}
+
+/* Mid-statement end of file is an error:''')
 s = re.sub(r'snprintf\(buf, sizeof buf, ', 'sprintf(buf, ', s)
 s = re.sub(r'\bfopen\(nm, ', 'fio_fopen(nm, ', s)
 s = re.sub(r'snprintf\(dig, sizeof dig, ', 'sprintf(dig, ', s)

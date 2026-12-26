@@ -140,7 +140,7 @@ static DUNIT *dget(int unit, const char *dd, int recl) {
         int n;
         n = dcount(d);
         if (n == -2) {
-            fprintf(stderr, "f77: DD %s: its records are not RECL=%d bytes\n", d->dd, recl);
+            f77e_msg("f77: DD %s: its records are not RECL=%d bytes\n", d->dd, recl);
             d->dd[0] = 0;
             return 0;
         }
@@ -175,7 +175,7 @@ int f77d_write(int unit, const char *dd, int recl, int rec, const unsigned char 
             d->bsam->dcblrecl = (unsigned short)recl;
             d->bsam->dcbblksi = (unsigned short)recl;
             if (dopenb(d->bsam, d->nrec == 0 ? 0x0F : 0x0E) != 0) {
-                fprintf(stderr, "f77: DD %s cannot be opened for direct access\n", d->dd);
+                f77e_msg("f77: DD %s cannot be opened for direct access\n", d->dd);
                 free(d->bsam);
                 d->bsam = 0;
                 return 2;
@@ -193,7 +193,7 @@ int f77d_write(int unit, const char *dd, int recl, int rec, const unsigned char 
             free(f);
         }
         if (dbsamw(d, buf) != 0) {
-            fprintf(stderr, "f77: DD %s: record %d could not be written\n", d->dd, rec);
+            f77e_msg("f77: DD %s: record %d could not be written\n", d->dd, rec);
             return 2;
         }
         d->nrec = rec;
@@ -205,7 +205,7 @@ int f77d_write(int unit, const char *dd, int recl, int rec, const unsigned char 
         d->bdam = osddcb(d->dd);
         if (!d->bdam) return 2;
         if (osdopen(d->bdam, 0) != 0) {
-            fprintf(stderr, "f77: DD %s cannot be opened for direct access\n", d->dd);
+            f77e_msg("f77: DD %s cannot be opened for direct access\n", d->dd);
             free(d->bdam);
             d->bdam = 0;
             return 2;
@@ -215,7 +215,7 @@ int f77d_write(int unit, const char *dd, int recl, int rec, const unsigned char 
     rc = osdwrite(&decb, d->bdam, (void *)buf, recl, (unsigned)(rec - 1));
     if (rc == 0) rc = oscheck(&decb);
     if (rc != 0) {
-        fprintf(stderr, "f77: DD %s: record %d could not be rewritten\n", d->dd, rec);
+        f77e_msg("f77: DD %s: record %d could not be rewritten\n", d->dd, rec);
         return 2;
     }
     return 0;
@@ -233,7 +233,7 @@ int f77d_read(int unit, const char *dd, int recl, int rec, unsigned char *buf) {
         d->bdam = osddcb(d->dd);
         if (!d->bdam) return 2;
         if (osdopen(d->bdam, 0) != 0) {
-            fprintf(stderr, "f77: DD %s cannot be opened for direct access\n", d->dd);
+            f77e_msg("f77: DD %s cannot be opened for direct access\n", d->dd);
             free(d->bdam);
             d->bdam = 0;
             return 2;
@@ -243,7 +243,7 @@ int f77d_read(int unit, const char *dd, int recl, int rec, unsigned char *buf) {
     rc = osdread(&decb, d->bdam, buf, recl, (unsigned)(rec - 1));
     if (rc == 0) rc = oscheck(&decb);
     if (rc != 0) {
-        fprintf(stderr, "f77: DD %s: record %d could not be read\n", d->dd, rec);
+        f77e_msg("f77: DD %s: record %d could not be read\n", d->dd, rec);
         return 2;
     }
     return 0;
@@ -382,7 +382,7 @@ int f77s_write(int unit, const char *dd, const unsigned char *p, int n) {
     if (!s) return 2;
     s->aeof = 0;
     if (s->mode != 2 && sopenw(s) != 0) {
-        fprintf(stderr, "f77: %s cannot be opened for an unformatted WRITE\n", s->dd + 3);
+        f77e_msg("f77: %s cannot be opened for an unformatted WRITE\n", s->dd + 3);
         return 2;
     }
     sputw(s->f, n);
@@ -415,11 +415,11 @@ int f77s_read(int unit, const char *dd, unsigned char *p, int max, int *n) {
         return 1;
     }
     if (len < 0 || len > max) {
-        fprintf(stderr, "f77: %s: bad unformatted record\n", s->dd + 3);
+        f77e_msg("f77: %s: bad unformatted record\n", s->dd + 3);
         return 2;
     }
     if (fread(p, 1, (size_t)len, s->f) != (size_t)len) {
-        fprintf(stderr, "f77: %s: unformatted record cut short\n", s->dd + 3);
+        f77e_msg("f77: %s: unformatted record cut short\n", s->dd + 3);
         return 2;
     }
     *n = len;

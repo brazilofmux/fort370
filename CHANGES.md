@@ -8,6 +8,21 @@ names the fort370 commit it was built from, so `git log` between two
 entries has the detail. Host binaries for Linux, macOS and Windows come
 with each release, built and checked by CI on their own platforms.
 
+## Not yet released
+
+- A READ that meets the end of the data set with neither END= nor
+  IOSTAT= ends the program as FORTRAN H's does: IHC900I and IHC217I,
+  with the unit, the traceback and the summary on FT06F001, and return
+  code 16.  It was return code 2 and one line on SYSTERM, `f77: end of
+  file on READ`, which a GO step with no SYSTERM DD did not show at all
+  (reported by Ed Liss).  A job that tests the GO step for 2 at the end
+  of its input needs END= in the program, or 16 in its COND.
+- The runtime's other fatal messages (`f77: unit 44 (DD FT44F001) is
+  not open for READ`, a bad input field, a bad format) go to FT06F001
+  among the program's output, where they went to SYSTERM; their text
+  and return code 2 are as they were.  Without an FT06F001 they go to
+  SYSPRINT, as unit 6 does.  PAUSE and unit 0 still write to SYSTERM.
+
 ## 2026-12-13
 
 Tagged `v2026.12.13`: the FORT370 Language Reference, and the bugs

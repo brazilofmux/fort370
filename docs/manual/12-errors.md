@@ -96,8 +96,15 @@ FORTLIB's `ERRSET`, which changes the counts, is not there.
 
 An error in a `READ` or `WRITE` with `ERR=` or `IOSTAT=`, and an end
 of file with `END=` or `IOSTAT=`, go where the statement says (section
-8.2).  Without them, the program ends with return code 2 and a
-message on `SYSTERM` saying what went wrong:
+8.2).  Without them, the program ends, with a message on unit 6
+among the program's own records.
+
+An end of file is reported as FORTLIB reports it, with the unit, a
+traceback and the summary, and return code 16:
+
+    IHC217I FIOCS - END OF DATA SET ON UNIT    5
+
+An error is reported in FORT370's own words, with return code 2:
 
     f77: cannot OPEN unit 6
 

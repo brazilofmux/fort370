@@ -153,6 +153,11 @@ int f77_lstrcmp(const char *a, int la, const char *b, int lb) __asm__("F77LSTRC"
 /* the mathematical functions: the runtime's own calls go to the cores */
 #include "f77m.h"
 
+/* messages, on unit 6 (f77err.c); f77e_quiet: an error the program handles */
+void f77e_msg(const char *fmt, ...) __asm__("F77EMSG");
+void f77e_eof(int unit) __asm__("F77EEOF");
+extern int f77e_quiet;
+
 /* the compiler's names for AINT/ANINT and their DOUBLE PRECISION forms */
 double f77_dint(double) __asm__("F77DINT");
 double f77_dnint(double) __asm__("F77DNINT");

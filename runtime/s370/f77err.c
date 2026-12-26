@@ -7,7 +7,10 @@
  * when the program ends, a summary of every error number counted.  Each
  * message is followed by a traceback, as FORTLIB's is.
  * The messages go to unit 6 between the program's own records, as
- * FORTLIB writes them, each line with its carriage control. */
+ * FORTLIB writes them, each line with its carriage control.  The end
+ * of a data set (IHC217I) and the runtime's own fatal messages are
+ * written here too. */
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -179,6 +182,43 @@ void f77e_sayio(int n, const char *text) {
     fprintf(f77e_file(), "0IHC%dI %s\n", n, text);
     f77e_trace((unsigned)f77_r13(), 2);
     f77e_end(how);
+}
+
+/* A READ that met the end of the data set, with nowhere to go for it:
+ * FORTLIB's IHC217I, which its first occurrence ends the program by --
+ * IHC900I before it, the traceback after.  The caller then closes the
+ * units and ends the program, return code 16. */
+void f77e_eof(int unit) __asm__("F77EEOF");
+void f77e_eof(int unit) {
+    FILE *f = f77e_file();
+    if (!f77e_any) { f77e_any = 1; atexit(f77e_finish); }
+    f77e_count[217 - F77E_LO]++;
+    fprintf(f, "0IHC900I EXECUTION TERMINATING DUE TO ERROR COUNT FOR ERROR NUMBER %4d\n", 217);
+    fprintf(f, "0IHC217I FIOCS - END OF DATA SET ON UNIT %4d\n", unit);
+    f77e_trace((unsigned)f77_r13(), 2);
+}
+
+/* The runtime's own messages, "f77: ...", for the errors that end the
+ * program with return code 2: on unit 6 as the IHC ones are, where a
+ * job without a SYSTERM shows them too.  An error the program handles
+ * itself (ERR=, IOSTAT=) is not to print among its output: f77e_quiet
+ * is set for it, and what is said of it goes to SYSTERM.  So does a
+ * message about unit 6 itself, met while opening it for another. */
+int f77e_quiet;
+void f77e_msg(const char *fmt, ...) __asm__("F77EMSG");
+void f77e_msg(const char *fmt, ...) {
+    static int busy;
+    va_list ap;
+    FILE *f = stderr;
+    if (!f77e_quiet && !busy) {
+        busy = 1;
+        f = f77e_file();
+        busy = 0;
+        fputc('0', f);
+    }
+    va_start(ap, fmt);
+    vfprintf(f, fmt, ap);
+    va_end(ap);
 }
 
 /* A number as FORTLIB's messages give it: REAL (r) as E14.7, DOUBLE

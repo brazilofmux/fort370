@@ -80,12 +80,12 @@ char *f77_cat(const char *a, int la, const char *b, int lb) {
     if (!fio_catring) {
         fio_catring = (char *)malloc(FIO_CATRING);
         if (!fio_catring) {
-            fprintf(stderr, "f77: no storage for concatenation (%d bytes)\n", FIO_CATRING);
+            f77e_msg("f77: no storage for concatenation (%d bytes)\n", FIO_CATRING);
             exit(2);
         }
     }
     if (n > FIO_CATRING) {
-        fprintf(stderr, "f77: concatenation result of %d bytes is too long\n", n);
+        f77e_msg("f77: concatenation result of %d bytes is too long\n", n);
         exit(2);
     }
     if (fio_catpos + n > FIO_CATRING) fio_catpos = 0;
