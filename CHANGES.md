@@ -8,7 +8,18 @@ names the fort370 commit it was built from, so `git log` between two
 entries has the detail. Host binaries for Linux, macOS and Windows come
 with each release, built and checked by CI on their own platforms.
 
-## Not yet released
+## 2026-12-26
+
+Tagged `v2026.12.26`: the end of a file in a READ, reported as FORTRAN H
+reports it, and END= and IOSTAT= taken wherever it comes.
+Built from `f6db063`: FORT370.xmit SHA256 `874a0e8840e2903e…`,
+646,160 bytes; F77RT.xmit SHA256 `12b0f459ca281f2a…`, 635,120 bytes;
+F77RT.upd SHA256 `fadaf765fd08eb37…`, 652,160 bytes; FORT370.aws
+SHA256 `aa66211bbc1b50c2…`, 1,283,063 bytes.  All 192 FCVS programs,
+134 tests, the limit programs, the 600K source and the 85-deep
+nesting test compile on the guest to the host's assembler, byte for
+byte; the FCVS runs 3346 tests passed and the 2 failed by design; the
+tape restores, and programs compiled from it run.
 
 - A READ that meets the end of the data set with neither END= nor
   IOSTAT= ends the program as FORTRAN H's does: IHC900I and IHC217I,
@@ -26,8 +37,8 @@ with each release, built and checked by CI on their own platforms.
   ended the program, and a formatted one set its items to zero.
 - READ with ERR= and neither END= nor IOSTAT= ends the program at the
   end of the file, IHC217I, as on H.  It went on, its items zero.
-  These three need the program compiled again; a program compiled
-  before links with the new library and reads as it did.
+  These need the program compiled again, but for IOSTAT= alone, which
+  linking it again with the new library puts right.
 - The runtime's other fatal messages (`f77: unit 44 (DD FT44F001) is
   not open for READ`, a bad input field, a bad format) go to FT06F001
   among the program's output, where they went to SYSTERM; their text
