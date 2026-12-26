@@ -17,6 +17,17 @@ with each release, built and checked by CI on their own platforms.
   file on READ`, which a GO step with no SYSTERM DD did not show at all
   (reported by Ed Liss).  A job that tests the GO step for 2 at the end
   of its input needs END= in the program, or 16 in its COND.
+- A READ whose data ends part way through its list goes to its END=,
+  and sets IOSTAT= to -1, as on FORTRAN H; the items not reached keep
+  their values.  `READ (5,*,END=90) I, J` with one value left ended the
+  program.
+- READ with IOSTAT= and no END=, at the end of the file, sets it to -1
+  and leaves the list as it was.  A list-directed READ or a NAMELIST
+  ended the program, and a formatted one set its items to zero.
+- READ with ERR= and neither END= nor IOSTAT= ends the program at the
+  end of the file, IHC217I, as on H.  It went on, its items zero.
+  These three need the program compiled again; a program compiled
+  before links with the new library and reads as it did.
 - The runtime's other fatal messages (`f77: unit 44 (DD FT44F001) is
   not open for READ`, a bad input field, a bad format) go to FT06F001
   among the program's output, where they went to SYSTERM; their text

@@ -7962,7 +7962,18 @@ static void f77_stmt_find(int skip) {
     f77_call_i("f77_darec", 3, args);
 }
 
-/* After f77_rd_begin: branch on its code -- 1 end of file, 2 error --
+/* The flags of a READ's begin (runtime/libf77.c, fio_rdflags): 1, it
+ * handles an end of file, by END= or IOSTAT=; 2, an error, by ERR= or
+ * IOSTAT=; 8, the end call's code is looked at too. */
+static int f77_io_rdflags(void) {
+    int fl = 0;
+    if (f77_io_end_label >= 0 || f77_io_iostat >= 0) fl = fl | 1;
+    if (f77_io_err_label >= 0 || f77_io_iostat >= 0) fl = fl | 2;
+    return f77_iconst(fl ? fl | 8 : 0);
+}
+
+/* After f77_rd_begin, and again after f77_rd_end when the file ended in
+ * the middle of the list: branch on its code -- 1 end of file, 2 error --
  * to END=/ERR=, and store IOSTAT (-1 eof, 1 error, 0 ok). */
 static void f77_io_after_read(int r) {
     if (f77_io_iostat >= 0) {
@@ -7993,6 +8004,22 @@ static void f77_io_after_read(int r) {
     }
 }
 
+/* A READ's list, then the runtime's end call, whose code -- the end of
+ * the file met inside the list -- goes where the begin's does.  The
+ * list may hold a function put in line that has I/O of its own, so what
+ * this statement's control list gave is kept across it. */
+static void f77_io_read_list(char *endfn) {
+    int el, rl, io, r;
+    el = f77_io_end_label; rl = f77_io_err_label; io = f77_io_iostat;
+    f77_io_rd = 1;
+    f77_wr_list();
+    f77_io_rd = 0;
+    r = hi_emit(HI_CALL, TY_INT, -1, -1, 0, endfn);
+    h_cbase[r] = h_ncarg;
+    f77_io_end_label = el; f77_io_err_label = rl; f77_io_iostat = io;
+    if (el >= 0 || rl >= 0 || io >= 0) f77_io_after_read(r);
+}
+
 /* READ or WRITE of a NAMELIST group: the runtime is told the group,
  * then each item's name, kind, address and size (an array's bounds
  * first), and reads or writes the lot at f77_nml_end (runtime/libf77.c,
@@ -8009,8 +8036,7 @@ static void f77_nml_io(int unit_val, int reading) {
     args[1] = f77_nml_name(f77_nml_gname[g]);
     args[2] = f77_iconst((int)strlen(f77_nml_gname[g]));
     args[3] = f77_iconst(reading);
-    args[4] = f77_iconst((f77_io_end_label >= 0 ? 1 : 0) |
-                         ((f77_io_err_label >= 0 || f77_io_iostat >= 0) ? 2 : 0));
+    args[4] = f77_io_rdflags();
     f77_call_i("f77_nml_begin", 5, args);
     for (k = 0; k < f77_nml_gcount[g]; k++) {
         int s, code, ty, d, n;
@@ -8132,9 +8158,8 @@ static void f77_stmt_print(int skip, int unit) {
  *
  * The unit may be `*` or 5 (stdin); fmt is a FORMAT label or `*` for
  * list-directed.  END= names the statement to branch to at end of
- * file, checked when the READ begins -- which is what the standard
- * read-until-EOF loop exercises.  ERR= and IOSTAT= are refused
- * honestly, as is unformatted `READ (u)`. */
+ * file, looked for when the READ begins and again when its list is
+ * done (f77_io_read_list). */
 static void f77_stmt_read(int skip) {
     int unit_val;
     int fmt_label;
@@ -8170,17 +8195,12 @@ static void f77_stmt_read(int skip) {
     if (fmt_label == -4) {
         int args[2];
         args[0] = unit_val;
-        args[1] = f77_iconst((f77_io_end_label >= 0 ? 1 : 0) |
-                             ((f77_io_err_label >= 0 || f77_io_iostat >= 0) ? 2 : 0));
+        args[1] = f77_io_rdflags();
         r = f77_call_i("f77_ru_begin", 2, args);
         f77_io_after_read(r);
         f77_io_unf = 1;
-        f77_io_rd = 1;
-        f77_wr_list();
-        f77_io_rd = 0;
+        f77_io_read_list("f77_ru_end");
         f77_io_unf = 0;
-        r = hi_emit(HI_CALL, TY_INT, -1, -1, 0, "f77_ru_end");
-        h_cbase[r] = h_ncarg;
         f77_io_da_end(unit_val);
         return;
     }
@@ -8205,8 +8225,7 @@ static void f77_stmt_read(int skip) {
         fa = f77_iconst(0);
     }
     h_carg[h_ncarg] = fa; h_carg_tag[h_ncarg] = 0; hi_carg_next();
-    h_carg[h_ncarg] = f77_iconst((f77_io_end_label >= 0 ? 1 : 0) |
-                                 ((f77_io_err_label >= 0 || f77_io_iostat >= 0) ? 2 : 0));
+    h_carg[h_ncarg] = f77_io_rdflags();
     h_carg_tag[h_ncarg] = 0; hi_carg_next();
     if (f77_io_int) r = hi_emit(HI_CALL, TY_INT, -1, -1, 5, "f77_rd_begin_int");
     else r = hi_emit(HI_CALL, TY_INT, -1, -1, 3, "f77_rd_begin");
@@ -8215,11 +8234,7 @@ static void f77_stmt_read(int skip) {
 
     f77_io_after_read(r);
 
-    f77_io_rd = 1;
-    f77_wr_list();
-    f77_io_rd = 0;
-    r = hi_emit(HI_CALL, TY_INT, -1, -1, 0, "f77_rd_end");
-    h_cbase[r] = h_ncarg;
+    f77_io_read_list("f77_rd_end");
     f77_io_da_end(unit_val);
 }
 

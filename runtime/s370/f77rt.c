@@ -439,6 +439,21 @@ static int fio_getrec(void) {
     return 0;
 }
 
+/* fort370: how the READ in progress stands: 0, 1 at an end of file the
+ * statement handles, 2 at an error it handles.  Once it is not 0 the
+ * items left are not transferred, and the end call returns it, for the
+ * compiled code to go to END= and set IOSTAT= by, as it does after the
+ * begin.
+ *
+ * The flags of a READ's begin: 1, it handles an end of file (END= or
+ * IOSTAT=); 2, an error (ERR= or IOSTAT=); 8, it was compiled to look
+ * at the end call's code.  Code without the 8 is older: its 2 may be an
+ * IOSTAT=, and it can be told of an end of file only by the begin. */
+static int fio_status;
+static int fio_rdflags;
+#define FIO_EOF_OK(f)  (((f) & 8) ? ((f) & 1) : ((f) & 3))
+#define FIO_EOF_MID(f) (((f) & 9) == 9)
+
 /* End of file with nowhere to go.  An internal file, which FORTRAN H
  * has not, says so in the runtime's words. */
 static void fio_ateof(void) {
@@ -446,13 +461,16 @@ static void fio_ateof(void) {
     f77e_msg("f77: end of file on READ\n");
 }
 
-/* Mid-statement end of file is an error: END= is checked only when the
- * READ begins, which covers the read-until-EOF idiom. */
-static void fio_next_record(void) {
+/* The next record of a READ already begun.  Returns 1 at an end of file
+ * the statement handles; without END= or IOSTAT= it is fatal. */
+static int fio_next_record(void) {
+    if (fio_status) return 1;
     if (fio_getrec()) {
+        if (FIO_EOF_MID(fio_rdflags)) { fio_status = 1; return 1; }
         fio_ateof();
         fio_exit(2);
     }
+    return 0;
 }
 
 static int fio_number(void) {
@@ -720,7 +738,7 @@ static int fio_next_desc(void) {
             fio_no_data();
             fio_pos = fio_revert;
             if (fio_fmt[fio_pos] == 0) return 0;
-            if (fio_reading) fio_next_record();
+            if (fio_reading) { if (fio_next_record()) return 0; }
             else fio_flush_line();
             continue;
         }
@@ -752,7 +770,7 @@ static int fio_next_desc(void) {
 
         if (c == '/') {
             fio_pos++;
-            if (fio_reading) fio_next_record();
+            if (fio_reading) { if (fio_next_record()) return 0; }
             else fio_flush_line();
             continue;
         }
@@ -786,7 +804,7 @@ static int fio_next_desc(void) {
                 fio_no_data();
                 fio_pos = fio_revert;
                 if (fio_fmt[fio_pos] == 0) return 0;
-                if (fio_reading) fio_next_record();
+                if (fio_reading) { if (fio_next_record()) return 0; }
                 else fio_flush_line();
                 continue;
             }
@@ -1200,6 +1218,7 @@ int f77_ru_begin_rt(int unit, int flags) {
     int r;
     fio_enter();
     r = fio_ru_begin(unit, flags);
+    fio_status = r;
     if (r) fio_busy = 0;
     return r;
 }
@@ -1233,7 +1252,7 @@ static int fio_ru_begin(int unit, int flags) {
     if (rc == 0) { fio_ulen = n; return 0; }
     if (rc == 1) {
         fio_uaeof[unit] = 1;
-        if (flags & 3) return 1;
+        if (FIO_EOF_OK(flags)) return 1;
         fio_ateof();
         fio_exit(2);
     }
@@ -1242,7 +1261,7 @@ static int fio_ru_begin(int unit, int flags) {
     return 2;
 }
 void f77_ru(void *p, int n) {
-    if (n <= 0) return;
+    if (n <= 0 || fio_status) return;
     /* a DEFINE FILE's list longer than a record goes on into the next */
     while (fio_upos + n > fio_ulen && fio_udefm[fio_unit] &&
            fio_ulen + fio_urecl[fio_unit] <= FIO_MAXUREC &&
@@ -1257,7 +1276,7 @@ void f77_ru(void *p, int n) {
     memcpy(p, fio_urec + fio_upos, (size_t)n);
     fio_upos += n;
 }
-void f77_ru_end(void) { fio_busy = 0; }
+int f77_ru_end(void) { int r = fio_status; fio_status = 0; fio_busy = 0; return r; }
 
 /* BACKSPACE: back over the previous record.  Formatted: scan back to
  * the newline before it; unformatted: the trailing length word says
@@ -1817,7 +1836,7 @@ static int fio_list_tok(void) {
     if (fio_l_pending > 0) { fio_l_pending--; return 0; }
 
     for (;;) {
-        if (fio_rpos >= fio_rlen) { fio_next_record(); continue; }
+        if (fio_rpos >= fio_rlen) { if (fio_next_record()) return 1; continue; }
         c = fio_rec[fio_rpos];
         if (c == ' ' || c == '\t') { fio_rpos++; continue; }
         if (c == ',') {
@@ -1837,7 +1856,7 @@ static int fio_list_tok(void) {
         fio_l_quoted = 1;
         fio_rpos++;
         for (;;) {
-            if (fio_rpos >= fio_rlen) { fio_next_record(); continue; }   /* continues on the next record */
+            if (fio_rpos >= fio_rlen) { if (fio_next_record()) return 1; continue; }   /* continues on the next record */
             c = fio_rec[fio_rpos++];
             if (c == q) {
                 if (fio_rpos < fio_rlen && fio_rec[fio_rpos] == q) { fio_rpos++; }
@@ -1858,7 +1877,7 @@ static int fio_list_tok(void) {
              * f77_rd_c to split at the comma.  (FCVS FM906 writes
              * "( 2.5 , 3.5 )" and "(1.0        ," / "   2.0)".) */
             for (;;) {
-                if (fio_rpos >= fio_rlen) { fio_next_record(); continue; }
+                if (fio_rpos >= fio_rlen) { if (fio_next_record()) return 1; continue; }
                 c = fio_rec[fio_rpos++];
                 if (c == ' ' || c == '\t') continue;
                 if (n < (int)sizeof fio_ltok - 1) fio_ltok[n++] = (char)c;
@@ -1904,13 +1923,14 @@ static double fio_list_real(void) {
 /* --- READ entry points ------------------------------------------------ */
 
 /* Begin a READ.  Returns 1 at end of file when the statement carries
- * END= (has_end); without END=, end of file is fatal here.  The first
+ * END= or IOSTAT= (has_end); without, end of file is fatal here.  The first
  * record is fetched now, which is what makes the read-until-EOF idiom
- * (`READ (5, *, END=99) X` in a loop) work; end of file in the middle
- * of a statement is always fatal (see fio_next_record). */
+ * (`READ (5, *, END=99) X` in a loop) work; an end of file in the
+ * middle of the list is fio_next_record's, and f77_rd_end returns it. */
 static int fio_rd_setup(const char *fmt, int has_end);
 /* a READ that goes to its END= or ERR= has no list and no end */
 static int fio_rd_done(int r) {
+    fio_status = r;
     if (r) fio_busy = 0;
     return r;
 }
@@ -1944,6 +1964,8 @@ static int fio_rd_setup(const char *fmt, int has_end) {
     fio_l_after = 0;
     fio_l_quoted = 0;
     fio_reading = 1;
+    fio_status = 0;
+    fio_rdflags = has_end;
     fio_ldone = 0;
     fio_l_pending = 0;
     fio_gdepth = 0;
@@ -1968,7 +1990,7 @@ static int fio_rd_setup(const char *fmt, int has_end) {
     }
     if (fio_getrec()) {
         fio_reading = 0;
-        if (has_end & 3) return 1;
+        if (FIO_EOF_OK(has_end)) return 1;
         fio_ateof();
         fio_exit(2);
     }
@@ -1980,6 +2002,7 @@ static int fio_rd_setup(const char *fmt, int has_end) {
  * list-directed) says which conversion applies. */
 void f77_rd_i(int *p) {
     int d;
+    if (fio_status) return;
     if (fio_listed) {
         int c0;
         int t;
@@ -2013,6 +2036,7 @@ void f77_rd_i(int *p) {
  * halfword sign extended -- H keeps 4464 of 70000. */
 void f77_rd_in(void *p, int n) {
     int t;
+    if (fio_status) return;
     if (!fio_listed && fio_want() == 'A') { f77_rd_s((char *)p, n); return; }
     if (!fio_listed && fio_want() == 'Z') { fio_hex_in(p, n); return; }
     t = n == 2 ? *(short *)p : *(unsigned char *)p;     /* a null value leaves it */
@@ -2036,6 +2060,7 @@ void f77_wr_in(int v, int n) {
 
 void f77_rd_d(double *p) {
     int d;
+    if (fio_status) return;
     if (fio_listed) {
         int t;
         if (fio_ldone) return;
@@ -2060,6 +2085,7 @@ void f77_rd_d(double *p) {
 
 void f77_rd_r(float *p) {
     int d;
+    if (fio_status) return;
     if (fio_listed) {
         int t;
         if (fio_ldone) return;
@@ -2092,6 +2118,7 @@ void f77_rd_s(char *p, int len) {
     int d;
     int w;
     int i;
+    if (fio_status) return;
     if (fio_listed) {
         int n;
         int t;
@@ -2128,6 +2155,7 @@ void f77_rd_s(char *p, int len) {
 
 /* COMPLEX input: two edit descriptors, or "(re, im)" list-directed. */
 void f77_rd_c(float *p) {
+    if (fio_status) return;
     if (fio_listed) {
         int t;
         if (fio_ldone) return;
@@ -2159,6 +2187,7 @@ void f77_rd_c(float *p) {
 
 /* fort370: COMPLEX*16, as COMPLEX in doubles */
 void f77_rd_z(double *p) {
+    if (fio_status) return;
     if (fio_listed) {
         int t;
         if (fio_ldone) return;
@@ -2186,10 +2215,13 @@ void f77_rd_z(double *p) {
     f77_rd_d(p + 1);
 }
 
-void f77_rd_end(void) {
+int f77_rd_end(void) {
+    int r = fio_status;
+    fio_status = 0;
     fio_busy = 0;
     fio_reading = 0;
     fio_ibuf = 0;
+    return r;
 }
 
 /* --- NAMELIST --------------------------------------------------------- */

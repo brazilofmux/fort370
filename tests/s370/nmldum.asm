@@ -77,15 +77,15 @@ C00017   DC    H'-2'
 * SHOW
 SHOW     CSECT
          USING *,15
-         B     L00043
+         B     L00044
          DC    AL1(4),CL7'SHOW'
-L00043   STM   14,12,12(13)
+L00044   STM   14,12,12(13)
          BALR  12,0
          USING *,12
          DROP  15
-         B     L00044
-L00045   DC    A(S00020)
-L00044   L     15,L00045
+         B     L00045
+L00046   DC    A(S00020)
+L00045   L     15,L00046
          ST    13,4(,15)
          ST    15,8(,13)
          MVC   76(4,15),76(13)
@@ -100,128 +100,132 @@ L00032   DS    0H
          L     2,0(,3)
          LR    4,2
          A     4,0(,6)
-         S     4,C00046
+         S     4,C00047
          SR    4,2
-         AH    4,C00047
-         LA    1,P00048
-         L     15,C00049
+         AH    4,C00048
+         LA    1,P00049
+         L     15,C00050
          BALR  14,15
          LR    0,6
-         ST    0,P00050+12
-         LA    1,P00050
-         L     15,C00051
+         ST    0,P00051+12
+         LA    1,P00051
+         L     15,C00052
          BALR  14,15
          LR    0,2
-         ST    0,P00052+0
+         ST    0,P00053+0
          LR    0,4
-         ST    0,P00052+4
-         LA    1,P00052
-         L     15,C00053
+         ST    0,P00053+4
+         LA    1,P00053
+         L     15,C00054
          BALR  14,15
          LR    0,5
-         ST    0,P00054+12
+         ST    0,P00055+12
          LR    0,4
-         ST    0,P00054+20
-         LA    1,P00054
-         L     15,C00051
+         ST    0,P00055+20
+         LA    1,P00055
+         L     15,C00052
          BALR  14,15
-         L     15,C00055
+         L     15,C00056
          BALR  14,15
-         LA    1,P00056
-         L     15,C00057
+         LA    1,P00057
+         L     15,C00058
          BALR  14,15
 L00033   DS    0H
-         LA    1,P00058
-         L     15,C00059
+         LA    1,P00059
+         L     15,C00060
          BALR  14,15
          LR    3,15
-         C     3,C00046
+         C     3,C00047
          BC    8,L00035
 L00034   DS    0H
-         LA    1,P00060
-         L     15,C00061
-         BALR  14,15
+         LA    1,P00061
          L     15,C00062
          BALR  14,15
-         LA    1,P00063
-         L     15,C00064
+         L     15,C00063
          BALR  14,15
-         LA    1,P00060
+         LR    3,15
+         C     3,C00047
+         BC    8,L00035
+L00036   DS    0H
+         LA    1,P00064
          L     15,C00065
          BALR  14,15
+         LA    1,P00061
          L     15,C00066
+         BALR  14,15
+         L     15,C00067
          BALR  14,15
          B     L00033
 L00035   DS    0H
-         LA    1,P00067
-         L     15,C00064
-         BALR  14,15
          LA    1,P00068
          L     15,C00065
          BALR  14,15
+         LA    1,P00069
          L     15,C00066
          BALR  14,15
-         LA    1,P00069
-         L     15,C00057
+         L     15,C00067
          BALR  14,15
          LA    1,P00070
-         L     15,C00049
+         L     15,C00058
+         BALR  14,15
+         LA    1,P00071
+         L     15,C00050
          BALR  14,15
          LR    0,6
-         ST    0,P00071+12
-         LA    1,P00071
-         L     15,C00051
+         ST    0,P00072+12
+         LA    1,P00072
+         L     15,C00052
          BALR  14,15
          LR    0,2
-         ST    0,P00052+0
+         ST    0,P00053+0
          LR    0,4
-         ST    0,P00052+4
-         LA    1,P00052
-         L     15,C00053
+         ST    0,P00053+4
+         LA    1,P00053
+         L     15,C00054
          BALR  14,15
          LR    0,5
-         ST    0,P00072+12
+         ST    0,P00073+12
          LR    0,4
-         ST    0,P00072+20
-         LA    1,P00072
-         L     15,C00051
-         BALR  14,15
-         L     15,C00055
-         BALR  14,15
+         ST    0,P00073+20
          LA    1,P00073
-         L     15,C00064
+         L     15,C00052
+         BALR  14,15
+         L     15,C00056
+         BALR  14,15
+         LA    1,P00074
+         L     15,C00065
          BALR  14,15
          L     3,0(,6)
          LR    0,3
-         ST    0,P00074+0
-         LA    1,P00074
-         L     15,C00075
+         ST    0,P00075+0
+         LA    1,P00075
+         L     15,C00076
          BALR  14,15
          LA    2,0
          LA    3,0
-L00036   DS    0H
+L00037   DS    0H
          CR    3,4
-         BC    4,L00037
-L00038   DS    0H
-         L     15,C00066
-         BALR  14,15
+         BC    4,L00038
 L00039   DS    0H
+         L     15,C00067
+         BALR  14,15
 L00040   DS    0H
 L00041   DS    0H
+L00042   DS    0H
          LA    0,0
-         B     L00042
-L00037   DS    0H
+         B     L00043
+L00038   DS    0H
          LE    0,0(2,5)
          STE   0,S00020+264
          LE    0,S00020+264
-         STE   0,P00076+0
-         LA    1,P00076
-         L     15,C00077
+         STE   0,P00077+0
+         LA    1,P00077
+         L     15,C00078
          BALR  14,15
-         AH    3,C00047
-         A     2,C00078
-         B     L00036
-L00042   DS    0H
+         AH    3,C00048
+         A     2,C00079
+         B     L00037
+L00043   DS    0H
          L     13,4(,13)
          L     14,12(,13)
          LM    2,12,28(13)
@@ -240,86 +244,86 @@ S00020   DS    0D
 T00031   DS    XL84
          DS    XL4
          DS    1D
-P00048   DC    F'31'
+P00049   DC    F'31'
          DC    A(Q00021)
          DC    F'3'
          DC    F'0'
          DC    F'0'
-P00050   DC    A(Q00022)
+P00051   DC    A(Q00022)
          DC    F'1'
          DC    F'1'
          DC    A(0)
          DC    F'4'
          DC    F'1'
-P00052   DC    A(0)
+P00053   DC    A(0)
          DC    A(0)
-P00054   DC    A(Q00023)
+P00055   DC    A(Q00023)
          DC    F'1'
          DC    F'2'
          DC    A(0)
          DC    F'4'
          DC    A(0)
-P00056   DC    F'31'
-P00058   DC    F'31'
+P00057   DC    F'31'
+P00059   DC    F'31'
          DC    A(Q00024)
-         DC    F'1'
-P00060   DC    A(T00031)
+         DC    F'9'
+P00061   DC    A(T00031)
          DC    F'80'
-P00063   DC    F'6'
-         DC    A(Q00030)
-P00067   DC    F'9'
+P00064   DC    F'6'
+         DC    A(Q00025)
+P00068   DC    F'9'
          DC    A(Q00024)
-P00068   DC    A(Q00025)
+P00069   DC    A(Q00026)
          DC    F'27'
-P00069   DC    F'9'
 P00070   DC    F'9'
-         DC    A(Q00026)
+P00071   DC    F'9'
+         DC    A(Q00027)
          DC    F'3'
          DC    F'1'
          DC    F'0'
-P00071   DC    A(Q00027)
+P00072   DC    A(Q00028)
          DC    F'1'
          DC    F'1'
          DC    A(0)
          DC    F'4'
          DC    F'1'
-P00072   DC    A(Q00028)
+P00073   DC    A(Q00029)
          DC    F'1'
          DC    F'2'
          DC    A(0)
          DC    F'4'
          DC    A(0)
-P00073   DC    F'6'
-         DC    A(Q00029)
-P00074   DC    A(0)
-P00076   DC    A(0)
+P00074   DC    F'6'
+         DC    A(Q00030)
+P00075   DC    A(0)
+P00077   DC    A(0)
          DS    XL4
-C00046   DC    F'1'
-C00049   DC    V(F77NMLBG)
-C00051   DC    V(F77NMLIT)
-C00053   DC    V(F77NMLDM)
-C00055   DC    V(F77NMLEN)
-C00057   DC    V(F77REWND)
-C00059   DC    V(F77RDBEG)
-C00061   DC    V(F77RDS)
-C00062   DC    V(F77RDEND)
-C00064   DC    V(F77WRBEG)
-C00065   DC    V(F77WRA)
-C00066   DC    V(F77WREND)
-C00075   DC    V(F77WRI)
-C00077   DC    V(F77WRR)
-C00078   DC    F'4'
-C00047   DC    H'1'
+C00047   DC    F'1'
+C00050   DC    V(F77NMLBG)
+C00052   DC    V(F77NMLIT)
+C00054   DC    V(F77NMLDM)
+C00056   DC    V(F77NMLEN)
+C00058   DC    V(F77REWND)
+C00060   DC    V(F77RDBEG)
+C00062   DC    V(F77RDS)
+C00063   DC    V(F77RDEND)
+C00065   DC    V(F77WRBEG)
+C00066   DC    V(F77WRA)
+C00067   DC    V(F77WREND)
+C00076   DC    V(F77WRI)
+C00078   DC    V(F77WRR)
+C00079   DC    F'4'
+C00048   DC    H'1'
 Q00024   DC    C'(A)'
-Q00030   DC    C'('' >|'',A,''|'')'
-Q00029   DC    C'('' >'',I3,6F6.2)'
+Q00025   DC    C'('' >|'',A,''|'')'
+Q00030   DC    C'('' >'',I3,6F6.2)'
 Q00021   DC    C'ARR'
 Q00022   DC    C'N'
 Q00023   DC    C'A'
-Q00025   DC    C' &&ARR A(0)=9.5, 2*7.25 &&END'
-Q00026   DC    C'ARR'
-Q00027   DC    C'N'
-Q00028   DC    C'A'
+Q00026   DC    C' &&ARR A(0)=9.5, 2*7.25 &&END'
+Q00027   DC    C'ARR'
+Q00028   DC    C'N'
+Q00029   DC    C'A'
 F77@GO   CSECT
          L     15,8(,15)
          BR    15

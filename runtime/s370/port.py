@@ -612,6 +612,7 @@ int f77_ru_begin(int unit, int flags) {
     int r;
     fio_enter();
     r = fio_ru_begin(unit, flags);
+    fio_status = r;
     if (r) fio_busy = 0;
     return r;
 }
@@ -644,7 +645,7 @@ static int fio_ru_begin(int unit, int flags) {
     if (rc == 0) { fio_ulen = n; return 0; }
     if (rc == 1) {
         fio_uaeof[unit] = 1;
-        if (flags & 3) return 1;
+        if (FIO_EOF_OK(flags)) return 1;
         fprintf(stderr, "f77: end of file on READ\\n");
         exit(2);
     }
@@ -653,7 +654,7 @@ static int fio_ru_begin(int unit, int flags) {
     return 2;
 }
 void f77_ru(void *p, int n) {
-    if (n <= 0) return;
+    if (n <= 0 || fio_status) return;
     /* a DEFINE FILE's list longer than a record goes on into the next */
     while (fio_upos + n > fio_ulen && fio_udefm[fio_unit] &&
            fio_ulen + fio_urecl[fio_unit] <= FIO_MAXUREC &&
@@ -668,7 +669,7 @@ void f77_ru(void *p, int n) {
     memcpy(p, fio_urec + fio_upos, (size_t)n);
     fio_upos += n;
 }
-void f77_ru_end(void) { fio_busy = 0; }
+int f77_ru_end(void) { int r = fio_status; fio_status = 0; fio_busy = 0; return r; }
 
 ''' + s[u_end:]
 # DEFINE FILE: its records are f77rec.c's as any direct access unit's,
@@ -856,14 +857,14 @@ rep('f77e_msg("f77: end of file on READ\\n");', 'fio_ateof();', 3)
 rep('''        f77e_msg("f77: end of file on unit %d looking for NAMELIST &%s\\n", nml_unit, nml_grp);
         fio_exit(2);''', '''        f77e_eof(nml_unit);
         fio_exit(16);''')
-rep('''/* Mid-statement end of file is an error:''', '''/* End of file with nowhere to go.  An internal file, which FORTRAN H
+rep('''/* The next record of a READ already begun.''', '''/* End of file with nowhere to go.  An internal file, which FORTRAN H
  * has not, says so in the runtime's words. */
 static void fio_ateof(void) {
     if (fio_unit >= 0) { f77e_eof(fio_unit); fio_exit(16); }
     f77e_msg("f77: end of file on READ\\n");
 }
 
-/* Mid-statement end of file is an error:''')
+/* The next record of a READ already begun.''')
 s = re.sub(r'snprintf\(buf, sizeof buf, ', 'sprintf(buf, ', s)
 s = re.sub(r'\bfopen\(nm, ', 'fio_fopen(nm, ', s)
 s = re.sub(r'snprintf\(dig, sizeof dig, ', 'sprintf(dig, ', s)
