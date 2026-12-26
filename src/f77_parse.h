@@ -7582,10 +7582,11 @@ static void f77_wr_begin(int unit_val, int fmt_label) {
     f77_io_int = 0;
 }
 
-static void f77_wr_finish(void) {
+static int f77_wr_finish(void) {
     int r;
     r = hi_emit(HI_CALL, TY_INT, -1, -1, 0, "f77_wr_end");
     h_cbase[r] = h_ncarg;
+    return r;
 }
 
 /* fort370: a format the compiler can see -- a FORMAT statement, or a
@@ -8068,7 +8069,8 @@ static void f77_nml_io(int unit_val, int reading) {
         f77_call_i("f77_nml_item", 6, args);
     }
     r = f77_call_i("f77_nml_end", 0, args);
-    if (reading) f77_io_after_read(r);
+    if (!reading) f77_io_end_label = -1;
+    f77_io_after_read(r);
 }
 
 /* NAMELIST /GROUP/ item, item... [/GROUP/ ...]: FORTRAN H's, its items
@@ -8108,6 +8110,33 @@ static void f77_stmt_namelist(int skip) {
     if (lx_t != T_EOF) f77_error("NAMELIST is /GROUP/ followed by names");
 }
 
+/* A WRITE's end call's code goes to ERR= and IOSTAT= as a READ's does;
+ * its flags are announced to the runtime (f77_io_ctl) just before the
+ * begin.  A WRITE with neither is compiled without either.  The list
+ * may hold a function put in line that has I/O of its own, so what the
+ * control list gave is kept across it. */
+static void f77_io_write_list(int unit_val, int fmt_label) {
+    int rl, io, fl, r;
+    f77_io_end_label = -1;
+    rl = f77_io_err_label; io = f77_io_iostat;
+    if (rl >= 0 || io >= 0) { fl = f77_io_rdflags(); f77_call_i("f77_io_ctl", 1, &fl); }
+    if (fmt_label == -4) {
+        /* Unformatted: raw bytes, one runtime call per item. */
+        f77_io_unf = 1;
+        f77_call_i("f77_wu_begin", 1, &unit_val);
+        f77_wr_list();
+        r = hi_emit(HI_CALL, TY_INT, -1, -1, 0, "f77_wu_end");
+        h_cbase[r] = h_ncarg;
+        f77_io_unf = 0;
+    } else {
+        f77_wr_begin(unit_val, fmt_label);
+        f77_wr_list();
+        r = f77_wr_finish();
+    }
+    f77_io_end_label = -1; f77_io_err_label = rl; f77_io_iostat = io;
+    if (rl >= 0 || io >= 0) f77_io_after_read(r);
+}
+
 static void f77_stmt_write(int skip) {
     int unit_val;
     int fmt_label;
@@ -8119,21 +8148,7 @@ static void f77_stmt_write(int skip) {
         f77_nml_io(unit_val, 0);
         return;
     }
-    if (fmt_label == -4) {
-        /* Unformatted: raw bytes, one runtime call per item. */
-        int r;
-        f77_io_unf = 1;
-        f77_call_i("f77_wu_begin", 1, &unit_val);
-        f77_wr_list();
-        r = hi_emit(HI_CALL, TY_INT, -1, -1, 0, "f77_wu_end");
-        h_cbase[r] = h_ncarg;
-        f77_io_unf = 0;
-        f77_io_da_end(unit_val);
-        return;
-    }
-    f77_wr_begin(unit_val, fmt_label);
-    f77_wr_list();
-    f77_wr_finish();
+    f77_io_write_list(unit_val, fmt_label);
     f77_io_da_end(unit_val);
 }
 

@@ -65,6 +65,7 @@ h += ['', '/* the mathematical functions: the runtime\'s own calls go to the cor
 h += ['', '/* messages, on unit 6 (f77err.c); f77e_quiet: an error the program handles */',
       'void f77e_msg(const char *fmt, ...) __asm__("F77EMSG");',
       'void f77e_eof(int unit) __asm__("F77EEOF");',
+      'void f77e_sayio(int n, const char *text) __asm__("F77ESYIO");',
       'extern int f77e_quiet;']
 h += ['', '/* the compiler\'s names for AINT/ANINT and their DOUBLE PRECISION forms */',
       'double f77_dint(double) __asm__("F77DINT");',
@@ -154,13 +155,15 @@ rep('''static FILE *fio_resolve(int unit, int writing) {
     if (unit >= 0 && unit < FIO_MAXUNIT && fio_ufile[unit]) return fio_ufile[unit];
     if (unit == 0) return writing ? stderr : stdin;
 ''')
-rep('''    fprintf(stderr, "f77: unit %d is not open for %s\\n",
+rep('''    if (fio_bad()) return 0;
+    fprintf(stderr, "f77: unit %d is not open for %s\\n",
             unit, writing ? "WRITE" : "READ");
     exit(2);
     return 0;
 }''', '''    /* no such DD: the job's SYSPRINT or SYSIN stand in for 6 and 5 */
     if (writing && unit == 6) return stdout;
     if (!writing && unit == 5) return stdin;
+    if (fio_bad()) return 0;
     fprintf(stderr, "f77: unit %d (DD FT%02dF001) is not open for %s\\n",
             unit, unit, writing ? "WRITE" : "READ");
     exit(2);
@@ -246,7 +249,7 @@ rep('''        *p = (float)fio_list_real();
         *p = (float)fio_list_real();
         fio_rd_short = 0;
         return;''')
-rep('''    else *p = (float)fio_in_real(fio_w, fio_d);''', '''    else { fio_rd_short = 1; *p = (float)fio_in_real(fio_w, fio_d); fio_rd_short = 0; }''')
+rep('''    else v = (float)fio_in_real(fio_w, fio_d);''', '''    else { fio_rd_short = 1; v = (float)fio_in_real(fio_w, fio_d); fio_rd_short = 0; }''')
 # OPEN on MVS: the FILE= name is a DD name (or the unit's own FTnnF001),
 # and a DD is always there, so STATUS='OLD'/'NEW' have nothing to check
 # and the data set is opened by the first READ or WRITE, in its
@@ -334,6 +337,7 @@ static FILE *fio_resolve(int unit, int writing) {
         if (!f && fio_udirect[unit] && writing) f = fopen(fio_ufname[unit], "wb+");
         if (!f && fio_udirect[unit] && writing) f = fopen(fio_ufname[unit], "wb");
         if (f) { fio_ufile[unit] = f; return f; }
+        if (fio_bad()) return 0;
         fprintf(stderr, "f77: unit %d (%s) cannot be opened for %s\\n", unit, fio_ufname[unit], writing ? "WRITE" : "READ");
         fio_exit(2);
     }
@@ -541,6 +545,7 @@ rep('''        fwrite(fio_line, 1, (size_t)fio_len, f);
         return;''', '''        memcpy(fio_urec, fio_line, (size_t)fio_len);
         for (i = fio_len; i < recl; i++) fio_urec[i] = ' ';
         if (f77d_write(fio_unit, fio_ddof(fio_unit), recl, fio_ucur[fio_unit], fio_urec, ' ') != 0) {
+            if (fio_bad()) { fio_len = 0; return; }
             fprintf(stderr, "f77: unit %d: record %d was not written\\n", fio_unit, fio_ucur[fio_unit]);
             exit(2);
         }
@@ -550,6 +555,7 @@ rep('''        fwrite(fio_line, 1, (size_t)fio_len, f);
 rep('''        n = fread(fio_rec, 1, (size_t)recl, fio_in);
         if (n == 0) return 1;
         fio_rlen = (int)n;''', '''        if (f77d_read(fio_unit, fio_ddof(fio_unit), fio_urecl[fio_unit], fio_ucur[fio_unit], fio_urec) != 0) {
+            if (fio_bad()) return 1;
             fprintf(stderr, "f77: unit %d: record %d does not exist\\n", fio_unit, fio_ucur[fio_unit]);
             exit(2);
         }
@@ -562,10 +568,12 @@ u_start = s.index('void f77_wu_begin(int unit) {')
 u_end = s.index('/* BACKSPACE: back over the previous record.')
 s = s[:u_start] + '''void f77_wu_begin(int unit) {
     fio_enter();
+    fio_wr_enter();
     fio_init_units();
     fio_out = 0;
     fio_unit = unit;
     if (unit <= 0 || unit >= FIO_MAXUNIT || unit == 5 || unit == 6) {
+        if (fio_bad()) return;
         fprintf(stderr, "f77: unit %d cannot take unformatted records\\n", unit);
         exit(2);
     }
@@ -575,46 +583,56 @@ s = s[:u_start] + '''void f77_wu_begin(int unit) {
     fio_ulen = 0;
 }
 void f77_wu(const void *p, int n) {
-    if (n <= 0) return;
+    if (n <= 0 || fio_status) return;
     if (fio_ulen + n > FIO_MAXUREC) {
+        if (fio_bad()) return;
         fprintf(stderr, "f77: unformatted record too long\\n");
         exit(2);
     }
     memcpy(fio_urec + fio_ulen, p, (size_t)n);
     fio_ulen += n;
 }
-void f77_wu_end(void) {
+int f77_wu_end(void) {
     int u = fio_unit;
-    fio_busy = 0;
+    if (fio_status) return fio_stmt_end();
     if (fio_udirect[u]) {
         int recl = fio_urecl[u];
         int off;
+        int r;
         if (fio_ulen > recl && !fio_udefm[u]) {
+            if (fio_bad()) return fio_stmt_end();
             fprintf(stderr, "f77: unformatted record longer than RECL\\n");
             exit(2);
         }
         /* a DEFINE FILE's list longer than a record goes on into the next */
         while ((fio_ulen < recl || fio_ulen % recl) && fio_ulen < FIO_MAXUREC) fio_urec[fio_ulen++] = 0;
         for (off = 0; off + recl <= fio_ulen; off += recl) {
-            if (f77d_write(u, fio_ddof(u), recl, fio_ucur[u], fio_urec + off, 0) != 0) {
+            f77e_quiet = fio_rdflags & 2;
+            r = f77d_write(u, fio_ddof(u), recl, fio_ucur[u], fio_urec + off, 0);
+            f77e_quiet = 0;
+            if (r != 0) {
+                if (fio_bad()) return fio_stmt_end();
                 fprintf(stderr, "f77: unit %d: record %d was not written\\n", u, fio_ucur[u]);
                 exit(2);
             }
             fio_ucur[u]++;
         }
-        return;
+        return fio_stmt_end();
     }
-    if (f77s_write(u, fio_ddof(u), fio_urec, fio_ulen) != 0) exit(2);
+    f77e_quiet = fio_rdflags & 2;
+    if (f77s_write(u, fio_ddof(u), fio_urec, fio_ulen) != 0 && !fio_bad()) exit(2);
+    f77e_quiet = 0;
+    return fio_stmt_end();
 }
 /* flags: 1 END= present, 2 ERR=/IOSTAT= present.  0 ok, 1 eof, 2 error */
 static int fio_ru_begin(int unit, int flags);
 int f77_ru_begin(int unit, int flags) {
     int r;
     fio_enter();
+    fio_status = 0;
+    fio_rdflags = flags;
     r = fio_ru_begin(unit, flags);
-    fio_status = r;
-    if (r) fio_busy = 0;
-    return r;
+    return fio_begun(r);
 }
 static int fio_ru_begin(int unit, int flags) {
     int rc;
@@ -630,6 +648,7 @@ static int fio_ru_begin(int unit, int flags) {
     fio_uunf[unit] = 1;
     fio_position(0, unit);
     fio_upos = 0;
+    if (fio_status) return fio_status;
     if (fio_udirect[unit]) {
         f77e_quiet = flags & 2;
         rc = f77d_read(unit, fio_ddof(unit), fio_urecl[unit], fio_ucur[unit], fio_urec);
@@ -663,13 +682,14 @@ void f77_ru(void *p, int n) {
         fio_ucur[fio_unit]++;
     }
     if (fio_upos + n > fio_ulen) {
+        if (fio_bad()) return;
         fprintf(stderr, "f77: unformatted READ past the end of the record\\n");
         exit(2);
     }
     memcpy(p, fio_urec + fio_upos, (size_t)n);
     fio_upos += n;
 }
-int f77_ru_end(void) { int r = fio_status; fio_status = 0; fio_busy = 0; return r; }
+int f77_ru_end(void) { return fio_stmt_end(); }
 
 ''' + s[u_end:]
 # DEFINE FILE: its records are f77rec.c's as any direct access unit's,
@@ -677,8 +697,7 @@ int f77_ru_end(void) { int r = fio_status; fio_status = 0; fio_busy = 0; return 
 rep('''static void fio_ihc(int n, const char *text) {
     fprintf(stderr, "IHC%dI %s\\n", n, text);
 }''', '''static void fio_ihc(int n, const char *text) {
-    if (f77r_ihc) { f77r_ihc(n, text); return; }
-    fprintf(stderr, "IHC%dI %s\\n", n, text);
+    f77e_sayio(n, text);
 }''')
 rep('''static int fio_dcount(int unit) {
     FILE *f = fio_resolve(unit, 1);
@@ -762,8 +781,13 @@ static void fio_exit(int code) {
 rep('''/* ENDFILE: the file ends here;''', '''/* Unit 6, for the error monitor: opened as a WRITE would open it. */
 FILE *fio_errfile(void) __asm__("F77ERRFL");
 FILE *fio_errfile(void) {
+    FILE *f;
+    int fl = fio_rdflags;
     fio_init_units();
-    return fio_resolve(6, 1);
+    fio_rdflags = 0;                     /* not the statement's own unit */
+    f = fio_resolve(6, 1);
+    fio_rdflags = fl;
+    return f;
 }
 
 /* ENDFILE: the file ends here;''')

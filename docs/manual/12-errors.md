@@ -108,13 +108,23 @@ An error is reported in FORT370's own words, with return code 2:
 
     f77: cannot OPEN unit 6
 
+A character that is no digit in a numeric field read by a format is
+reported as FORTLIB reports it, counted, and counts as a zero: `12X45`
+read by `I5` is 12045.
+
+    IHC215I CONVERT - ILLEGAL   DECIMAL   CHARACTER X
+
+The tenth in a program ends it, as on FORTRAN H.  A list-directed `READ`
+does not report one: `12X45` is 12 to an `INTEGER`, which takes the
+number as far as it goes, and zero to a `REAL`.  Give a `READ` of doubtful data `ERR=` or `IOSTAT=`.
+
 `DEFINE FILE`'s direct access reports as FORTLIB does: a record
 longer than its length is cut with `IHC212I`; a record number out of
 range (`IHC232I`), or a `READ` before the data set has been written
 (`IHC236I`), skips the statement.
 
 A format that is wrong when the statement uses it ends the program
-with a message naming it, unless the `READ` has `ERR=` or `IOSTAT=`.
+with a message naming it, unless the statement has `ERR=` or `IOSTAT=`.
 
 ## Storage
 

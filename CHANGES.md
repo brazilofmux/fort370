@@ -8,6 +8,24 @@ names the fort370 commit it was built from, so `git log` between two
 entries has the detail. Host binaries for Linux, macOS and Windows come
 with each release, built and checked by CI on their own platforms.
 
+## Not yet released
+
+- ERR= and IOSTAT= take an error wherever in the statement it comes, in
+  a WRITE as in a READ: a field that is no number, a LOGICAL field with
+  no T or F, a unit with no DD, a record too short for the list or too
+  long for the file, a format that is wrong.  Most of these ended the
+  program, ERR= or no; a bad number was read as far as it went and said
+  nothing.  A WRITE's ERR= and IOSTAT= did nothing at all: IOSTAT= was
+  not set.  The item in error keeps its value.  (FORTRAN H reports these
+  and goes on, ERR= or no.)  The program needs compiling again.
+- A character that is no digit in a numeric field, with neither, is
+  FORTRAN H's IHC215I, and counts as a zero: 12X45 read by I5 is 12045,
+  where it was 12 without a word.  The tenth ends the program with
+  return code 16, as on H.
+- A LOGICAL field that begins with neither T nor F is read as FORTRAN H
+  reads it, by the first T or F in it, .FALSE. without one.  It ended
+  the program.
+
 ## 2026-12-26
 
 Tagged `v2026.12.26`: the end of a file in a READ, reported as FORTRAN H

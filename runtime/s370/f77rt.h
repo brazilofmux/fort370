@@ -5,6 +5,7 @@
 #ifndef F77RT_H
 #define F77RT_H
 
+void f77_io_ctl(int flags) __asm__("F77IOCTL");
 void f77_fmt_lim(int n) __asm__("F77FMTLM");
 void f77_set_rec(int rec) __asm__("F77SETRC");
 void f77_dfile(int unit, int m, int r, int f, int *v) __asm__("F77DFILE");
@@ -13,7 +14,7 @@ void f77_dadone(int unit) __asm__("F77DADON");
 void f77_wr_begin(int unit, const char *fmt) __asm__("F77WRBEG");
 void f77_wu_begin(int unit) __asm__("F77WUBEG");
 void f77_wu(const void *p, int n) __asm__("F77WU");
-void f77_wu_end(void) __asm__("F77WUEND");
+int f77_wu_end(void) __asm__("F77WUEND");
 int f77_ru_begin(int unit, int flags) __asm__("F77RUBEG");
 void f77_ru(void *p, int n) __asm__("F77RU");
 int f77_ru_end(void) __asm__("F77RUEND");
@@ -117,7 +118,7 @@ int f77_strcmp(const char *a, int la, const char *b, int lb) __asm__("F77STRCM")
 char * f77_cat(const char *a, int la, const char *b, int lb) __asm__("F77CAT");
 int f77_index(const char *a, int la, const char *b, int lb) __asm__("F77INDEX");
 void f77_wr_l(int v) __asm__("F77WRL");
-void f77_wr_end(void) __asm__("F77WREND");
+int f77_wr_end(void) __asm__("F77WREND");
 void f77_endfile(int unit) __asm__("F77ENDF");
 void f77_pause(const char *s, int len) __asm__("F77PAUSE");
 int f77_rd_begin(int unit, const char *fmt, int has_end) __asm__("F77RDBEG");
@@ -156,6 +157,7 @@ int f77_lstrcmp(const char *a, int la, const char *b, int lb) __asm__("F77LSTRC"
 /* messages, on unit 6 (f77err.c); f77e_quiet: an error the program handles */
 void f77e_msg(const char *fmt, ...) __asm__("F77EMSG");
 void f77e_eof(int unit) __asm__("F77EEOF");
+void f77e_sayio(int n, const char *text) __asm__("F77ESYIO");
 extern int f77e_quiet;
 
 /* the compiler's names for AINT/ANINT and their DOUBLE PRECISION forms */

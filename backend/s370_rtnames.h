@@ -41,6 +41,7 @@ static char *s370_rt_map[] = {
     "f77_ru",           "F77RU",
     "f77_ru_end",       "F77RUEND",
     "f77_set_rec",      "F77SETRC",
+    "f77_io_ctl",       "F77IOCTL",
     "f77_dfile",        "F77DFILE",
     "f77_darec",        "F77DAREC",
     "f77_dadone",       "F77DADON",
